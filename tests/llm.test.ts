@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import OpenAI from "openai";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { createLlm, getModel, LlmError, type LlmProvider, type LlmRequest, type UsageEvent } from "@/lib/llm";
+import { createOpenAiProvider } from "@/lib/llm/openai-provider";
 import { estimateCostUsd } from "@/lib/llm/pricing";
 import { buildUsageInc } from "@/lib/llm/usage-sink";
 
@@ -23,6 +25,7 @@ function setup(script: Array<string | Error>) {
       yield { type: "done", usage };
     },
   };
+  const onValidationFailure = vi.fn();
   let t = 0;
   const llm = createLlm({
     provider,
@@ -30,8 +33,9 @@ function setup(script: Array<string | Error>) {
     models: () => "test-model",
     prices: { "test-model": { input: 1, output: 2, cached_input: 0.5 } },
     now: () => (t += 50),
+    onValidationFailure,
   });
-  return { llm, calls, events };
+  return { llm, calls, events, onValidationFailure };
 }
 
 const schema = z.object({ ok: z.boolean() });
@@ -44,18 +48,22 @@ describe("generateJson", () => {
   });
 
   it("retries once with validation errors, then succeeds, logging both calls", async () => {
-    const { llm, calls, events } = setup(["not json", '{"ok":true}']);
+    const { llm, calls, events, onValidationFailure } = setup(["not json", '{"ok":true}']);
     expect(await llm.generateJson("report", schema, input)).toEqual({ ok: true });
     expect(calls).toHaveLength(2);
+    expect(onValidationFailure.mock.calls).toEqual([[{ role: "report", attempt: 1, reason: "json", issues: [] }]]);
     expect(calls[1].messages.at(-1)?.content).toContain("not valid JSON");
     expect(events).toHaveLength(2);
     expect(events[0]).toMatchObject({ role: "report", model: "test-model", user_id: "u1", latency_ms: 50 });
   });
 
   it("fails cleanly after the retry and still logs usage", async () => {
-    const { llm, events } = setup(['{"ok":1}', '{"ok":2}']);
+    const { llm, events, onValidationFailure } = setup(['{"ok":"private text"}', '{"ok":2}']);
     await expect(llm.generateJson("plan", schema, input)).rejects.toMatchObject({ code: "invalid_output" });
     expect(events).toHaveLength(2);
+    expect(onValidationFailure.mock.calls).toEqual([1, 2].map((attempt) => [{
+      role: "plan", attempt, reason: "schema", issues: [{ path: "ok", code: "invalid_type" }],
+    }]));
   });
 
   it("retries a transient provider error once, but not a permanent one", async () => {
@@ -93,6 +101,12 @@ describe("config, pricing, usage totals", () => {
     expect(() => getModel("plan", {})).toThrow(/not configured/);
     expect(getModel("profile", { MODEL_TURN: "m" })).toBe("m");
   });
+  it("uses Gemini model config only when Gemini is explicitly selected", () => {
+    expect(getModel("turn", { LLM_PROVIDER: "gemini", GEMINI_MODEL: "gemini-test" })).toBe("gemini-test");
+    expect(getModel("report", { LLM_PROVIDER: "gemini", GEMINI_MODEL_REPORT: "gemini-report", GEMINI_MODEL: "gemini-default" })).toBe("gemini-report");
+    expect(() => getModel("turn", { LLM_PROVIDER: "gemini", MODEL_TURN: "gpt-test" })).toThrow(/not configured/);
+    expect(() => getModel("turn", { LLM_PROVIDER: "unknown", MODEL_TURN: "gpt-test" })).toThrow(/Unsupported LLM_PROVIDER/);
+  });
   it("estimates zero for unknown models", () => {
     expect(estimateCostUsd("unknown", usage, {})).toBe(0);
   });
@@ -100,4 +114,20 @@ describe("config, pricing, usage totals", () => {
     const inc = buildUsageInc({ provider: "p", role: "turn", model: "m", ...usage, latency_ms: 1, est_cost_usd: 0.5 });
     expect(inc).toEqual({ "usage_totals.llm_input_tokens": 100, "usage_totals.llm_output_tokens": 20, "usage_totals.est_cost_usd": 0.5 });
   });
+});
+
+it("includes a JSON instruction in the Responses API input for JSON mode", async () => {
+  const client = new OpenAI({ apiKey: "test-key" });
+  const create = vi.spyOn(client.responses, "create").mockRejectedValue(new Error("stop before network"));
+  const provider = createOpenAiProvider(client);
+  const messages = [{ role: "user" as const, content: "<data>Example resume</data>" }];
+
+  await expect(provider.generate({
+    model: "test-model", system: "Extract the profile.", messages, json: true, timeoutMs: 1000,
+  })).rejects.toThrow("OpenAI request failed");
+
+  expect(create).toHaveBeenCalledWith(expect.objectContaining({
+    input: [...messages, { role: "user", content: expect.stringMatching(/json/i) }],
+    text: { format: { type: "json_object" } },
+  }), { timeout: 1000 });
 });

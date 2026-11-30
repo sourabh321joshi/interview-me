@@ -1,5 +1,8 @@
 import { ObjectId, type Document, type UpdateFilter } from "mongodb";
 import { COLLECTIONS, getDb } from "./db";
+import { FREE_DURATION, isPaidPlanDuration } from "./interview-plans";
+import { canUseFreeInterview, interviewAllowance, type InterviewAllowance } from "./quota";
+import { interviewExpiry } from "./retention";
 import type { Plan } from "./interview-schemas";
 
 export type InterviewStatus = "created" | "plan_ready" | "in_progress" | "wrapping_up" | "completed" | "abandoned" | "failed";
@@ -7,6 +10,7 @@ export type SlotSource = "free" | "paid";
 export type EndReason = "model_finished" | "user_ended" | "timeout" | "error";
 export type Turn = {
   seq: number; speaker: "interviewer" | "candidate"; kind: "speech" | "text" | "code" | "system"; text: string;
+  output?: string;
   t_offset_ms: number; client_turn_id: string | null; created_at: Date;
 };
 export type InterviewDoc = {
@@ -28,9 +32,10 @@ export interface InterviewsStore {
   start(userId: string, id: string, data: { started_at: Date; ends_at: Date; slot_source: SlotSource }): Promise<InterviewDoc | null>; // plan_ready -> in_progress
 }
 export interface UsersStore {
+  allowance(userId: string, freeLimit: number): Promise<InterviewAllowance>;
   ensureUser(userId: string): Promise<void>;
-  reserveSlot(userId: string, freeLimit: number): Promise<SlotSource | null>;
-  refundSlot(userId: string, source: SlotSource): Promise<void>;
+  reserveSlot(userId: string, freeLimit: number, duration?: number): Promise<SlotSource | null>;
+  refundSlot(userId: string, source: SlotSource, duration?: number): Promise<void>;
 }
 
 const oid = (id: string) => (ObjectId.isValid(id) ? new ObjectId(id) : null);
@@ -53,7 +58,7 @@ export function createMongoInterviewsStore(): InterviewsStore {
     },
     async findOwned(userId, id) {
       const _id = oid(id);
-      const d = _id ? await (await col()).findOne({ _id, user_id: userId }) : null;
+      const d = _id ? await (await col()).findOne({ _id, user_id: userId, $or: [{ expire_at: null }, { expire_at: { $gt: new Date() } }] }) : null;
       return d ? toDoc(d) : null;
     },
     async setPlan(userId, id, plan) {
@@ -71,7 +76,7 @@ export function createMongoInterviewsStore(): InterviewsStore {
       if (!_id) return null;
       const d = await (await col()).findOneAndUpdate(
         { _id, user_id: userId, status: "plan_ready" },
-        { $set: { status: "in_progress", ...data }, $unset: { expire_at: "" } },
+        { $set: { status: "in_progress", ...data, expire_at: interviewExpiry(data.ends_at) } },
         { returnDocument: "after" },
       );
       return d ? toDoc(d) : null;
@@ -91,14 +96,30 @@ export function createMongoInterviewsStore(): InterviewsStore {
     },
     async complete(userId, id, reason, endedAt) {
       const _id = oid(id);
-      if (_id) await (await col()).updateOne({ _id, user_id: userId, status: { $in: ["in_progress", "wrapping_up"] } }, { $set: { status: "completed", end_reason: reason, ended_at: endedAt } });
+      if (_id) await (await col()).updateOne({ _id, user_id: userId, status: { $in: ["in_progress", "wrapping_up"] } }, { $set: { status: "completed", end_reason: reason, ended_at: endedAt, expire_at: interviewExpiry(endedAt) } });
     },
   };
 }
 
-export function createMongoUsersStore(): UsersStore {
+export function createMongoUsersStore(): UsersStore & { creditCheckout(userId: string, orderId: string, duration: number): Promise<void> } {
   const col = async () => (await getDb()).collection<{ _id: string } & Document>(COLLECTIONS.app_users);
   return {
+    // The receipt and the balance change share one atomic write so retries are safe.
+    async creditCheckout(userId: string, orderId: string, duration: number) {
+      await (await col()).updateOne(
+        { _id: userId, credited_razorpay_orders: { $ne: orderId } },
+        { $addToSet: { credited_razorpay_orders: orderId }, $inc: { [`paid_duration_credits.${duration}`]: 1 } },
+      );
+    },
+    async allowance(userId, freeLimit) {
+      const record = await (await col()).findOne<{ free_interviews_used?: number; paid_interview_credits?: number; paid_duration_credits?: Record<string, number>; smoke_interviews_used?: number }>(
+        { _id: userId }, { projection: { free_interviews_used: 1, paid_interview_credits: 1, paid_duration_credits: 1, smoke_interviews_used: 1 } },
+      );
+      return {
+        ...interviewAllowance(freeLimit, record),
+        smoke_interviews_remaining: Math.max(0, freeLimit - (record?.smoke_interviews_used ?? 0)),
+      };
+    },
     async ensureUser(userId) {
       try {
         await (await col()).updateOne(
@@ -111,14 +132,21 @@ export function createMongoUsersStore(): UsersStore {
       }
     },
     // Each step is a single atomic update, so two requests can never take the same last slot.
-    async reserveSlot(userId, freeLimit) {
+    async reserveSlot(userId, freeLimit, duration) {
       const c = await col();
-      if (await c.findOneAndUpdate({ _id: userId, free_interviews_used: { $lt: freeLimit } }, { $inc: { free_interviews_used: 1 } })) return "free";
-      if (await c.findOneAndUpdate({ _id: userId, paid_interview_credits: { $gt: 0 } }, { $inc: { paid_interview_credits: -1 } })) return "paid";
+      const freeField = duration === 60 ? "smoke_interviews_used" : "free_interviews_used";
+      const limit = duration === FREE_DURATION ? 1 : freeLimit;
+      if (canUseFreeInterview(duration) && limit > 0 && await c.findOneAndUpdate(
+        { _id: userId, $or: [{ [freeField]: { $lt: limit } }, { [freeField]: { $exists: false } }] },
+        { $inc: { [freeField]: 1 } },
+      )) return "free";
+      const paidField = duration !== undefined && isPaidPlanDuration(duration) ? `paid_duration_credits.${duration}` : "paid_interview_credits";
+      if (await c.findOneAndUpdate({ _id: userId, [paidField]: { $gt: 0 } }, { $inc: { [paidField]: -1 } })) return "paid";
       return null;
     },
-    async refundSlot(userId, source) {
-      await (await col()).updateOne({ _id: userId }, { $inc: source === "free" ? { free_interviews_used: -1 } : { paid_interview_credits: 1 } });
+    async refundSlot(userId, source, duration) {
+      const paidField = duration !== undefined && isPaidPlanDuration(duration) ? `paid_duration_credits.${duration}` : "paid_interview_credits";
+      await (await col()).updateOne({ _id: userId }, { $inc: source === "free" ? { [duration === 60 ? "smoke_interviews_used" : "free_interviews_used"]: -1 } : { [paidField]: 1 } });
     },
   };
 }

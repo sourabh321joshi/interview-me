@@ -78,17 +78,17 @@ Implemented as Next.js route handlers under `/api/v1`. Authentication, sign-in, 
   "display_name": "Riya",
   "free_interviews_remaining": 1,
   "paid_credits": 0,
-  "consent": {"required_version": "2026-11-v1", "accepted_version": null}
+  "consent": {"required_version": "2026-11-v2", "accepted_version": null}
 }
 ```
 
 ### POST `/consent`
 
-Request: `{"version": "2026-11-v1"}`. Response `204`. Writes `consent_log` and updates `app_users`. Interview-related endpoints return `consent_required` until this is accepted.
+Request: `{"version": "2026-11-v2", "provider": "OpenAI"}`. The provider matches the one displayed on the consent screen. Response `204`. Records acceptance in `app_users.consents`. Routes that process profile or interview data return `consent_required` until the current terms are accepted.
 
 ### DELETE `/me`
 
-Deletes the auth user, which cascades to all data. Response `204`.
+Deletes the signed-in account and its app data. Requires sign-in within the last five minutes. Response `204` clears the session cookies. Usage events are kept without account or interview identifiers.
 
 ## 4. Profiles
 
@@ -135,7 +135,7 @@ Standard list, read, and delete. Deleting leaves existing interviews intact.
   "profile_id": "6650a1b2c3d4e5f6a7b8c9d0",
   "role": "frontend",
   "level": "fresher",
-  "duration_seconds": 300,
+  "duration_seconds": 180,
   "mode": "voice"
 }
 ```
@@ -148,12 +148,12 @@ Validates the profile (`ready`) and consent, generates the plan, and returns `20
   "status": "plan_ready",
   "role": "frontend",
   "level": "fresher",
-  "duration_seconds": 300,
+  "duration_seconds": 180,
   "mode": "voice"
 }
 ```
 
-The plan is stored server-side and not returned to the client. No quota is used at this point.
+The server checks for a slot matching the requested duration before generating the plan. The one-time free slot applies to 180 seconds. Razorpay sandbox credits apply to the purchased 180-, 900-, or 1,800-second duration. An unavailable duration returns `402 quota_exceeded`. Starting the interview reserves the slot.
 
 ### POST `/interviews/:id/start`
 
@@ -190,7 +190,7 @@ Request:
 | `open` | Ask for the opening question; send once after start | not allowed |
 | `answer` | Candidate’s spoken or typed answer | required, up to 2,000 characters |
 | `silence` | Candidate has been silent; AI offers help | not allowed |
-| `code` | Candidate’s code and output (Standard option, later) | code field instead |
+| `code` | Candidate JavaScript source in a 10-minute Standard interview | Use the `code` field and optional `output`, each up to 2,000 characters |
 
 Response: `200` with `Content-Type: text/event-stream`.
 
@@ -307,6 +307,8 @@ Ready response:
   "limitations": "What a short interview cannot assess"
 }
 ```
+
+Reports generated from an interview with a code submission also include `code_quality`. This object contains `score` (1–5), `rationale`, `strength`, `improvement`, `evidence_quote`, and `practice`. The excerpt comes from the latest submitted source.
 
 ### POST `/interviews/:id/report/regenerate`
 

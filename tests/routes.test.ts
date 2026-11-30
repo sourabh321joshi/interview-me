@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ZodType } from "zod";
 import { setRateLimitStoreForTests } from "@/lib/rate-limit";
 import { LlmError } from "@/lib/llm";
-import { GET as getInterview } from "@/app/api/v1/interviews/[id]/route";
+import { DELETE as deleteInterviewRoute, GET as getInterview } from "@/app/api/v1/interviews/[id]/route";
 import { POST as postStart } from "@/app/api/v1/interviews/[id]/start/route";
 import { POST as postTurns } from "@/app/api/v1/interviews/[id]/turns/route";
 import { POST as postEnd } from "@/app/api/v1/interviews/[id]/end/route";
@@ -21,7 +21,9 @@ import { memoryStore } from "./helpers/memory-store";
 import { PLAN } from "./helpers/turn-setup";
 
 const state = vi.hoisted(() => ({ user: "u1", w: null as any }));
-vi.mock("@/lib/dev-user", () => ({ getCurrentUserId: () => state.user, DEV_USER_ID: "dev-user-1" }));
+vi.mock("@/lib/consent", () => ({ consentRequired: vi.fn(async () => null) }));
+vi.mock("@/lib/interview-deletion", () => ({ deleteInterview: async (userId: string, id: string) => userId === "u1" && id === "owned" }));
+vi.mock("@/lib/auth", () => ({ getCurrentUserId: () => state.user, DEV_USER_ID: "dev-user-1" }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => unknown) => { state.w.pending.push(Promise.resolve().then(fn)); } }));
 vi.mock("@/lib/deps", () => ({
   interviewDeps: () => ({ interviews: state.w.interviews, users: state.w.users, profiles: state.w.profiles, llm: state.w.llm, models: () => ({ plan: "m", turn: "m", report: "m" }), freeLimit: 5 }),
@@ -84,6 +86,44 @@ beforeEach(() => { state.w = makeWorld([["Hi."], ["Why?"], ["Thanks."]]); setRat
 afterEach(() => { vi.restoreAllMocks(); delete process.env.RATE_GENERAL_PER_MINUTE; delete process.env.RATE_PROFILES_PER_DAY; });
 
 describe("routes", () => {
+  it("authorizes the first voice sentence before the interviewer reply ends", async () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", "fixture-signing-secret");
+    vi.stubEnv("NODE_ENV", "development");
+    try {
+      state.user = "u1";
+      state.w = makeWorld([["Describe your project. What", " did you learn?"]]);
+      const profile = await (await postProfiles(pdfRequest())).json();
+      const created = await postInterviews(req("/api/v1/interviews", {
+        profile_id: profile.id, role: "frontend", level: "fresher", duration_seconds: 60, mode: "voice",
+      }));
+      expect(created.status).toBe(201);
+      const { id } = await created.json();
+      expect((await postStart(req("/start"), params(id))).status).toBe(200);
+      const reply = await turn(id, { type: "open" });
+      const clips = [...reply.text.matchAll(/event: voice.clip\ndata: (.+)/g)];
+      expect(clips.map(match => JSON.parse(match[1]).text)).toEqual(["Describe your project.", "What did you learn?"]);
+      expect(clips[0].index).toBeLessThan(reply.text.indexOf(" did you learn?"));
+      const { seq, text, proof } = JSON.parse(clips[0][1]);
+      const { matchesVoiceProof } = await import("@/lib/streamed-voice");
+      expect(matchesVoiceProof(proof, "u1", id, seq, text)).toBe(true);
+      expect(matchesVoiceProof(proof, "u2", id, seq, text)).toBe(false);
+      expect(matchesVoiceProof(proof, "u1", id, seq, "different text")).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("uses the session owner when deleting an interview", async () => {
+    const request = req("/api/v1/interviews/owned", undefined, "DELETE");
+    state.user = "u2";
+    try {
+      expect((await deleteInterviewRoute(request, params("owned"))).status).toBe(404);
+    } finally {
+      state.user = "u1";
+    }
+    expect((await deleteInterviewRoute(request, params("owned"))).status).toBe(204);
+  });
+
   it("run a whole interview for the owner", async () => {
     const { id, statuses } = await runInterview();
     expect(statuses).toEqual([201, 200, 202]);

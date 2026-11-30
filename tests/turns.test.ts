@@ -1,3 +1,4 @@
+import { codingChallenge, summarizeCodingCases } from "@/lib/coding-challenge";
 import { describe, expect, it } from "vitest";
 import { collect, getInterviewView, MarkerStripper, prepareTurn, type TurnEvent } from "@/lib/turn-service";
 import { startedInterview } from "./helpers/turn-setup";
@@ -19,6 +20,37 @@ describe("MarkerStripper", () => {
 });
 
 describe("turns", () => {
+  it("saves Standard interview code with formatting and supplies it as data on retry", async () => {
+    const { id, deps, interviews, calls } = await startedInterview([["Write a sum function."], [new Error("interrupted")], ["Why use reduce?"]], 600);
+    await collect(await prepareTurn("u1", id, { client_turn_id: uid(), type: "open" }, deps));
+    const code = "function sum(values) {\n  return values.reduce((a, b) => a + b, 0);\n}\n";
+    expect(calls[0].system).toContain(codingChallenge.task);
+    expect(calls[0].system).toContain(JSON.stringify(codingChallenge.cases));
+    const output = summarizeCodingCases([
+      { output: "6", actual: 6 }, { output: "0", actual: 0 }, { output: "0", actual: 0 },
+    ]);
+    expect(output).toContain("PASS Mixed numbers");
+    expect(output).toContain("FAIL Negative numbers and zero. Input [-4,-3,0,2]. Expected -2. Received 0");
+    const request = { client_turn_id: uid(), type: "code", code, output };
+    await expect(collect(await prepareTurn("u1", id, request, deps))).rejects.toThrow("interrupted");
+    expect(interviews.docs.get(id)!.turns[1]).toMatchObject({ kind: "code", text: code, output });
+    expect((await getInterviewView("u1", id, deps)).turns[1].output).toBe(output);
+    expect(text(await collect(await prepareTurn("u1", id, request, deps)))).toBe("Why use reduce?");
+    expect(calls[2].messages.at(-1)?.content).toContain('<data label="candidate_code">\n' + code);
+    expect(calls[2].messages.at(-1)?.content).toContain('<data label="candidate_output">\n' + output);
+    expect(interviews.docs.get(id)!.turns.filter(turn => turn.kind === "code")).toHaveLength(1);
+  });
+
+  it("rejects code submissions in a Quick interview and invalid source in Standard", async () => {
+    const quick = await startedInterview([["Hello."]]);
+    const standard = await startedInterview([["Hello."]], 600);
+    const request = { client_turn_id: uid(), type: "code", code: "return 1;" };
+    await expect(prepareTurn("u1", quick.id, request, quick.deps)).rejects.toMatchObject({ code: "validation_failed" });
+    for (const code of ["  ", "x".repeat(2001)]) {
+      await expect(prepareTurn("u1", standard.id, { ...request, code }, standard.deps)).rejects.toMatchObject({ code: "validation_failed" });
+    }
+  });
+
   it("opens the interview with the plan and profile in the fixed prefix", async () => {
     const { id, deps, interviews, calls } = await startedInterview([["Hi Riya, ", "tell me about TaskFlow."]]);
     const p = await prepareTurn("u1", id, { client_turn_id: uid(), type: "open" }, deps);
@@ -32,6 +64,35 @@ describe("turns", () => {
     expect(calls[0].system).toContain('<data label="candidate_profile">');
   });
 
+  it("sends the planned project and relevant repository without unrelated profile details", async () => {
+    const { id, deps, interviews, calls } = await startedInterview([["Tell me about TaskFlow."]]);
+    const profileId = interviews.docs.get(id)!.profile_id!;
+    const profile = (await deps.profiles.findOwned("u1", profileId))!;
+    const summary = profile.summary!;
+    await deps.profiles.markReady("u1", profileId, {
+      summary: {
+        ...summary,
+        projects: [{ name: "UnrelatedSideProject", description: "Other project", tech: [], role: "" }, ...summary.projects],
+      },
+      github_summary: {
+        schema_version: 1,
+        fetched_at: new Date().toISOString(),
+        repos: [
+          { name: "unrelated-repo", readme_gist: "Other repository", languages: [], notable: [], last_pushed: "" },
+          { name: "task-flow", readme_gist: "Kanban repository", languages: ["JavaScript"], notable: [], last_pushed: "" },
+        ],
+      },
+    });
+
+    await collect(await prepareTurn("u1", id, { client_turn_id: uid(), type: "open" }, deps));
+    const { system } = calls[0];
+    expect(system).toContain("TaskFlow");
+    expect(system).toContain("Built the frontend");
+    expect(system).toContain("Kanban repository");
+    expect(system).toContain("Closures");
+    expect(system).not.toMatch(/UnrelatedSideProject|unrelated-repo|B.Tech CSE|Most substantial|time_budget_seconds/);
+  });
+
   it("saves the answer first, adds the elapsed line, and stores the reply", async () => {
     const { id, deps, interviews, clock, calls } = await startedInterview([["Hello."], ["Why Socket.IO?"]]);
     await collect(await prepareTurn("u1", id, { client_turn_id: uid(), type: "open" }, deps));
@@ -43,6 +104,28 @@ describe("turns", () => {
     expect(msgs.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
     expect(msgs[2].content).toBe("[elapsed: 0:30 of 5:00] I used Socket.IO.");
     expect(interviews.docs.get(id)!.turn_count).toBe(3);
+  });
+
+  it("honors a clear stop request without asking the model another question", async () => {
+    const { id, deps, calls, interviews } = await startedInterview([["Tell me about TaskFlow."]]);
+    await collect(await prepareTurn("u1", id, { client_turn_id: uid(), type: "open" }, deps));
+    const request = { client_turn_id: uid(), type: "answer", text: "I used Socket.IO, and lets end the interview" };
+    const result = end(await collect(await prepareTurn("u1", id, request, deps)));
+    expect(result).toMatchObject({ is_final: true, text: "Thanks for practicing. Your interview is complete." });
+    expect(interviews.docs.get(id)).toMatchObject({ status: "completed", end_reason: "user_ended" });
+    expect((await prepareTurn("u1", id, request, deps)).kind).toBe("replay");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("hides split timing tags and keeps a technical answer about stopping a process in the interview", async () => {
+    const { id, deps, calls } = await startedInterview([["Tell me about TaskFlow."], ["[ela", "psed: 0:30", " of 5:00] How did you handle reconnecting?"]]);
+    await collect(await prepareTurn("u1", id, { client_turn_id: uid(), type: "open" }, deps));
+    const events = await collect(await prepareTurn("u1", id, {
+      client_turn_id: uid(), type: "answer", text: "I invalidate the token and end the session.",
+    }, deps));
+    expect(text(events)).not.toContain("[");
+    expect(end(events)).toMatchObject({ is_final: false, text: "How did you handle reconnecting?" });
+    expect(calls[1].system).toContain("concrete detail from the latest answer");
   });
 
   it("replays a finished turn without calling the model again", async () => {
@@ -98,6 +181,27 @@ describe("turns", () => {
     expect(interviews.docs.get(id)).toMatchObject({ status: "completed", end_reason: "model_finished" });
     await expect(prepareTurn("u1", id, { client_turn_id: uid(), type: "answer", text: "more" }, deps)).rejects.toMatchObject({ code: "interview_not_active" });
     expect(end(await collect(await prepareTurn("u1", id, body, deps))).is_final).toBe(true); // a retry still gets the final turn
+  });
+
+  it("uses the short interview prompt and stops a smoke test at the one-minute deadline", async () => {
+    const { id, deps, clock, calls, interviews } = await startedInterview([["Tell me about TaskFlow."], ["What did you build?"], ["Thanks."]]);
+    const interview = interviews.docs.get(id)!;
+    const startedAt = interview.started_at!.getTime();
+    interview.duration_seconds = 60;
+    interview.ends_at = new Date(startedAt + 60_000);
+    await collect(await prepareTurn("u1", id, { client_turn_id: uid(), type: "open" }, deps));
+    expect(calls[0].system).toContain("one-minute text mock interview");
+    clock.t = new Date(startedAt + 30_000);
+    await collect(await prepareTurn("u1", id, { client_turn_id: uid(), type: "answer", text: "I built a task board." }, deps));
+    expect(calls[1].messages.at(-1)?.content).not.toContain("server note");
+    clock.t = new Date(startedAt + 54_000);
+    await collect(await prepareTurn("u1", id, { client_turn_id: uid(), type: "answer", text: "I built the frontend." }, deps));
+    expect(calls[2].messages.at(-1)?.content).toContain("about 6 seconds remain");
+    clock.t = new Date(startedAt + 60_000);
+    await expect(prepareTurn("u1", id, { client_turn_id: uid(), type: "answer", text: "Time is up." }, deps))
+      .rejects.toMatchObject({ code: "interview_expired" });
+    expect(interviews.docs.get(id)?.status).toBe("completed");
+    expect(calls).toHaveLength(3);
   });
 
   it("rejects turns after the time limit plus grace, and ends the interview", async () => {

@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { createGeminiProvider } from "./gemini-provider";
 import { createOpenAiProvider } from "./openai-provider";
 import { estimateCostUsd, getPrices, type Price } from "./pricing";
 import { createMongoUsageSink } from "./usage-sink";
@@ -9,9 +10,20 @@ import {
 export * from "./types";
 
 export function getModel(role: Role, env: Record<string, string | undefined> = process.env): string {
-  const model = { profile: env.MODEL_PROFILE ?? env.MODEL_TURN, plan: env.MODEL_PLAN, turn: env.MODEL_TURN, report: env.MODEL_REPORT }[role];
+  const provider = env.LLM_PROVIDER ?? "openai";
+  if (provider !== "openai" && provider !== "gemini") throw new LlmError("config", `Unsupported LLM_PROVIDER "${provider}"`);
+  const model = provider === "gemini"
+    ? env[`GEMINI_MODEL_${role.toUpperCase()}`] ?? env.GEMINI_MODEL
+    : { profile: env.MODEL_PROFILE ?? env.MODEL_TURN, plan: env.MODEL_PLAN, turn: env.MODEL_TURN, report: env.MODEL_REPORT }[role];
   if (!model) throw new LlmError("config", `Model for role "${role}" is not configured`);
   return model;
+}
+
+function createConfiguredProvider(env: Record<string, string | undefined> = process.env) {
+  const provider = env.LLM_PROVIDER ?? "openai";
+  if (provider === "openai") return createOpenAiProvider();
+  if (provider === "gemini") return createGeminiProvider(env.GEMINI_API_KEY);
+  throw new LlmError("config", `Unsupported LLM_PROVIDER "${provider}"`);
 }
 
 const DEFAULT_TIMEOUT_MS: Record<Role, number> = { profile: 60_000, plan: 60_000, turn: 45_000, report: 120_000 };
@@ -22,6 +34,7 @@ export type LlmDeps = {
   models?: (role: Role) => string;
   prices?: Record<string, Price>;
   now?: () => number;
+  onValidationFailure?: (failure: { role: Role; attempt: number; reason: "json" | "schema"; issues: { path: string; code: string }[] }) => void;
 };
 export type CallInput = { system: string; messages: Message[]; ctx?: CallContext };
 
@@ -38,6 +51,13 @@ export function createLlm(deps: LlmDeps) {
   const models = deps.models ?? ((r: Role) => getModel(r));
   const now = deps.now ?? Date.now;
 
+  async function retryModel(primary: string) {
+    const fallback = deps.provider.name === "gemini" && process.env.GEMINI_FALLBACK_MODEL?.trim();
+    if (fallback && fallback !== primary) return fallback;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    return primary;
+  }
+
   async function record(role: Role, model: string, ctx: CallContext | undefined, usage: Usage, startedAt: number) {
     try {
       await deps.sink.record({
@@ -51,7 +71,7 @@ export function createLlm(deps: LlmDeps) {
   }
 
   async function generateText(role: Role, input: CallInput, json: boolean): Promise<string> {
-    const model = models(role);
+    let model = models(role);
     for (let attempt = 0; ; attempt++) {
       const startedAt = now();
       try {
@@ -59,7 +79,10 @@ export function createLlm(deps: LlmDeps) {
         await record(role, model, input.ctx, res.usage, startedAt);
         return res.text;
       } catch (err) {
-        if (attempt === 0 && err instanceof LlmError && err.retryable) continue;
+        if (attempt === 0 && err instanceof LlmError && err.retryable) {
+          if (err.providerStatus === 503) model = await retryModel(model);
+          continue;
+        }
         throw err;
       }
     }
@@ -73,6 +96,12 @@ export function createLlm(deps: LlmDeps) {
       const parsed = parseJson(text);
       const result = schema.safeParse(parsed);
       if (result.success) return result.data;
+      deps.onValidationFailure?.({
+        role,
+        attempt: attempt + 1,
+        reason: parsed === undefined ? "json" : "schema",
+        issues: parsed === undefined ? [] : result.error.issues.map(({ path, code }) => ({ path: path.join("."), code })),
+      });
       const issues = parsed === undefined
         ? "the output was not valid JSON"
         : result.error.issues.slice(0, 5).map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");
@@ -84,7 +113,7 @@ export function createLlm(deps: LlmDeps) {
 
   // Streams text deltas for an interview turn. Retries once only if nothing was sent yet.
   async function* streamTurn(input: CallInput): AsyncGenerator<string> {
-    const model = models("turn");
+    let model = models("turn");
     let yielded = false;
     for (let attempt = 0; ; attempt++) {
       const startedAt = now();
@@ -95,7 +124,10 @@ export function createLlm(deps: LlmDeps) {
         }
         return;
       } catch (err) {
-        if (attempt === 0 && !yielded && err instanceof LlmError && err.retryable) continue;
+        if (attempt === 0 && !yielded && err instanceof LlmError && err.retryable) {
+          if (err.providerStatus === 503) model = await retryModel(model);
+          continue;
+        }
         throw err;
       }
     }
@@ -106,5 +138,5 @@ export function createLlm(deps: LlmDeps) {
 
 let shared: ReturnType<typeof createLlm> | undefined;
 export function getLlm() {
-  return (shared ??= createLlm({ provider: createOpenAiProvider(), sink: createMongoUsageSink() }));
+  return (shared ??= createLlm({ provider: createConfiguredProvider(), sink: createMongoUsageSink() }));
 }
