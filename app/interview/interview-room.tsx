@@ -158,12 +158,12 @@ export default function InterviewRoom({
     <main className="mx-auto flex h-dvh max-w-5xl flex-col px-4 py-4 sm:px-8 sm:py-7">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>
-          <Link href="/" className="text-sm font-semibold text-indigo-300 hover:text-white">Interview Me</Link>
+          <Link href="/" className="text-sm font-semibold text-indigo-700 hover:text-foreground">Interview Me</Link>
           <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Practice interview</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {!finished && remaining !== null && (
-            <span className={`rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold tabular-nums ${remaining <= 30 ? "text-amber-300" : ""}`}
+            <span className={`rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold tabular-nums ${remaining <= 30 ? "text-amber-800" : ""}`}
               aria-label="Time left" role="timer">
               {clock(remaining)} left
             </span>
@@ -172,7 +172,7 @@ export default function InterviewRoom({
             <Link href={`/report?interview=${interviewId}`} className="action text-sm">View feedback</Link>
           ) : (
             <button type="button" onClick={() => void onEnd()} disabled={busy || speaking || lunaPlaying}
-              className="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-muted hover:border-indigo-400 hover:text-white disabled:opacity-50">
+              className="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-muted hover:border-indigo-400 hover:text-foreground disabled:opacity-50">
               {ending ? "Ending…" : "End and get feedback"}
             </button>
           )}
@@ -226,7 +226,7 @@ export default function InterviewRoom({
         </ol>
         {playbackError && <p role="status" className="px-4 py-2 text-sm text-muted sm:px-6">{playbackError}</p>}
         {error && (
-          <div role="alert" className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-200 sm:mx-6">
+          <div role="alert" className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 sm:mx-6">
             <span>{error}</span>
             {awaitingReply && !busy && !finished && !expired && (
               <button type="button" onClick={onRetry} className="font-semibold underline">Retry reply</button>
@@ -241,7 +241,7 @@ export default function InterviewRoom({
             else if (!editingCode) void onSend();
           }} className="max-h-[60dvh] shrink-0 space-y-2 overflow-y-auto border-t border-line px-4 py-3 sm:px-6">
             {onSendCode && <button type="button" aria-pressed={editingCode} disabled={recording}
-              className="text-sm font-semibold text-indigo-300 underline disabled:opacity-50"
+              className="text-sm font-semibold text-indigo-700 underline disabled:opacity-50"
               onClick={() => setEditingCode(!editingCode)}>JavaScript editor</button>}
             {editingCode ? <>
               <div className="space-y-1">
@@ -250,7 +250,7 @@ export default function InterviewRoom({
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold">JavaScript</span>
-                <span className={code.length > 2000 ? "text-xs text-red-300" : "text-xs text-muted"}>{code.length} / 2000</span>
+                <span className={code.length > 2000 ? "text-xs text-red-700" : "text-xs text-muted"}>{code.length} / 2000</span>
               </div>
               <CodeEditor value={code} onChange={setCode} disabled={!canAnswer} />
               <div className="flex flex-wrap gap-2">
@@ -271,7 +271,7 @@ export default function InterviewRoom({
                     const result = results?.[index];
                     return <li key={test.name} className="break-words">
                       <span className="font-medium">{test.name}</span>
-                      {result && <span className={result.actual === test.expected ? "ml-2 text-emerald-300" : "ml-2 text-red-300"}>
+                      {result && <span className={result.actual === test.expected ? "ml-2 text-emerald-700" : "ml-2 text-red-700"}>
                         {result.actual === test.expected ? "Pass" : "Fail"}
                       </span>}
                       <div className="font-mono text-xs text-muted">

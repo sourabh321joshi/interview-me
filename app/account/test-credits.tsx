@@ -97,7 +97,7 @@ export default function TestCredits({ keyId, balances }: { keyId: string; balanc
           onClick={() => void start(plan)}>Test pay ₹{plan.amount / 100}</button>
       </li>)}
     </ul>
-    {status && <p role="status" className="text-sm text-indigo-200">{status}</p>}
+    {status && <p role="status" className="text-sm text-indigo-800">{status}</p>}
     {pendingReceipt && !busy && <button type="button" className="text-sm underline" onClick={() => void confirm(pendingReceipt)}>Check payment again</button>}
   </section>;
 }

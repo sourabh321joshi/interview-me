@@ -20,12 +20,12 @@ export default function ReportWrapUp({ ready, onViewReport }: { ready: boolean; 
   return (
     <main className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
       <header className="border-b border-line py-5">
-        <Link href="/" className="font-semibold hover:text-indigo-300">Interview Me</Link>
+        <Link href="/" className="font-semibold hover:text-indigo-700">Interview Me</Link>
       </header>
       <section className="surface mx-auto mt-10 max-w-xl px-5 py-10 text-center sm:mt-16 sm:px-9 sm:py-14"
         aria-labelledby="wrap-up-title">
         {ready ? (
-          <span aria-hidden="true" className="mx-auto mb-5 flex size-12 items-center justify-center rounded-full bg-indigo-500/15 text-2xl text-indigo-200">✓</span>
+          <span aria-hidden="true" className="mx-auto mb-5 flex size-12 items-center justify-center rounded-full bg-indigo-500/15 text-2xl text-indigo-800">✓</span>
         ) : (
           <span aria-hidden="true" className="mx-auto mb-5 block size-12 rounded-full border-2 border-line border-t-indigo-300 motion-safe:animate-spin" />
         )}
@@ -38,7 +38,7 @@ export default function ReportWrapUp({ ready, onViewReport }: { ready: boolean; 
         ) : (
           <>
             <p role="status" className="mt-3 text-muted">We’re preparing your feedback. This usually takes under a minute.</p>
-            <p aria-hidden="true" className="mt-5 text-sm font-semibold text-indigo-200">{phases[phase]}</p>
+            <p aria-hidden="true" className="mt-5 text-sm font-semibold text-indigo-800">{phases[phase]}</p>
           </>
         )}
       </section>

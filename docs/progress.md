@@ -130,3 +130,7 @@ Published rates for [GPT-4.1 mini](https://developers.openai.com/api/docs/models
 ## M5 beta staging
 
 Verified a local production build with a separate MongoDB database and fictitious account. Database health and indexes, signup, consent, manual profile persistence, the one-time free allowance, protected routes, and account deletion passed. Production rejected the development-only one-minute interview. All 134 tests, lint, and typecheck passed. The smoke test made no paid API calls. The [private staging runbook](staging.md) covers hosted setup and the remaining end-to-end checks.
+
+## Light theme and account access
+
+The app now uses a white theme with darker text for alerts, links, and feedback highlights. Sign-in and account creation share a responsive layout with Google and email options. The interview coding editor also uses a light theme.

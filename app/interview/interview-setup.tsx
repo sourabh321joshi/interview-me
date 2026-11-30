@@ -18,7 +18,7 @@ function Choice({ name, option, defaultChecked }: { name: string; option: Option
   return (
     <label className="relative block cursor-pointer has-disabled:cursor-default">
       <input type="radio" name={name} value={option.value} defaultChecked={defaultChecked} className="peer absolute left-4 top-4 size-4 accent-indigo-500" />
-      <span className="block min-h-full rounded-lg border border-line bg-background py-3 pl-10 pr-3 peer-checked:border-indigo-400 peer-checked:bg-indigo-500/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-300 peer-disabled:opacity-60">
+      <span className="block min-h-full rounded-lg border border-line bg-background py-3 pl-10 pr-3 peer-checked:border-indigo-400 peer-checked:bg-indigo-500/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600 peer-disabled:opacity-60">
         <span className="block text-sm font-semibold">{option.label}</span>
         <span className="mt-1 block text-sm leading-snug text-muted">{option.detail}</span>
       </span>
@@ -53,7 +53,7 @@ export default function InterviewSetup({ quota, busy, error, onStart, onReview }
   return (
     <main className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
       <header className="border-b border-line py-5">
-        <Link href="/" className="font-semibold hover:text-indigo-300">Interview Me</Link>
+        <Link href="/" className="font-semibold hover:text-indigo-700">Interview Me</Link>
       </header>
       <div className="mx-auto mt-9 max-w-3xl sm:mt-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Set up your interview</h1>
@@ -86,7 +86,7 @@ export default function InterviewSetup({ quota, busy, error, onStart, onReview }
                     <input type="radio" name="duration" value={plan.seconds} checked={duration === plan.seconds}
                       onChange={() => setChosen(plan.seconds)}
                       className="peer absolute left-4 top-4 size-4 accent-indigo-500" />
-                    <span className="block rounded-lg border border-line bg-background py-3 pl-10 pr-3 peer-checked:border-indigo-400 peer-checked:bg-indigo-500/10 peer-focus-visible:outline-2 peer-focus-visible:outline-indigo-300">
+                    <span className="block rounded-lg border border-line bg-background py-3 pl-10 pr-3 peer-checked:border-indigo-400 peer-checked:bg-indigo-500/10 peer-focus-visible:outline-2 peer-focus-visible:outline-indigo-600">
                       <span className="block text-sm font-semibold">{plan.label} · {plan.seconds / 60} min</span>
                       <span className="mt-1 block text-sm text-muted">
                         {plan.seconds === FREE_DURATION && free > 0 ? "Free interview available" :
@@ -102,16 +102,16 @@ export default function InterviewSetup({ quota, busy, error, onStart, onReview }
             <div role="status" className="rounded-lg border border-line bg-background px-4 py-3 text-sm">
               {quota === undefined ? "Checking interview allowance..." : quota === null ? "Interview allowance could not be loaded. It will be checked when you start." : <>
                 <p className="font-semibold">{free ? "One free 3-minute interview available" : "Free 3-minute interview used"}</p>
-                {!available(duration) && <p className="mt-1 text-muted">You need a credit for this length. <Link href="/account" className="text-indigo-300 underline">View interview credits</Link></p>}
+                {!available(duration) && <p className="mt-1 text-muted">You need a credit for this length. <Link href="/account" className="text-indigo-700 underline">View interview credits</Link></p>}
               </>}
             </div>
             <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
               <button type="submit" className="action" disabled={!canStart}>{busy || "Start interview"}</button>
-              <button type="button" className="text-sm font-semibold text-indigo-300 underline disabled:opacity-50" onClick={onReview}>Review profile</button>
+              <button type="button" className="text-sm font-semibold text-indigo-700 underline disabled:opacity-50" onClick={onReview}>Review profile</button>
             </div>
           </fieldset>
           {busy && <p role="status" className="mt-4 text-sm text-muted">{busy} Your timer starts when the interview begins.</p>}
-          {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
+          {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
         </form>
       </div>
     </main>

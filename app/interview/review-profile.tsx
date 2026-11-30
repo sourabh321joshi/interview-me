@@ -61,7 +61,7 @@ function Entries<T>({ title, singular, items, max, blank, onChange, children }: 
     <section className="surface space-y-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <button type="button" disabled={items.length >= max} className="text-sm font-semibold text-indigo-300 underline disabled:opacity-50"
+        <button type="button" disabled={items.length >= max} className="text-sm font-semibold text-indigo-700 underline disabled:opacity-50"
           onClick={() => onChange([...items, blank])}>Add {singular}</button>
       </div>
       {items.length === 0 && <p className="text-sm text-muted">None found. You can add an entry if it’s relevant.</p>}
@@ -69,7 +69,7 @@ function Entries<T>({ title, singular, items, max, blank, onChange, children }: 
         <fieldset key={index} className="min-w-0 space-y-3 rounded-lg border border-line p-4">
           <legend className="px-1 text-sm font-semibold capitalize">{singular} {index + 1}</legend>
           {children(item, (updated) => onChange(items.map((entry, i) => i === index ? updated : entry)))}
-          <button type="button" className="text-sm text-muted underline hover:text-red-300"
+          <button type="button" className="text-sm text-muted underline hover:text-red-700"
             onClick={() => onChange(items.filter((_, i) => i !== index))}>Remove {singular} {index + 1}</button>
         </fieldset>
       ))}
@@ -117,14 +117,14 @@ export default function ReviewProfile({ summary, warnings = [], busy, error, onC
   return (
     <main className="mx-auto max-w-4xl px-5 pb-12 sm:px-8">
       <header className="border-b border-line py-5">
-        <Link href="/" className="font-semibold hover:text-indigo-300">Interview Me</Link>
+        <Link href="/" className="font-semibold hover:text-indigo-700">Interview Me</Link>
       </header>
       <form onSubmit={submit} className="mx-auto mt-9 max-w-2xl sm:mt-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Review your profile</h1>
         <p className="mt-3 text-muted">Check what we took from your resume. Edit anything you’d like the interviewer to get right.</p>
         {warnings.length > 0 && (
           <section aria-labelledby="profile-notes" className="mt-5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-4 py-3">
-            <h2 id="profile-notes" className="text-sm font-semibold text-amber-200">Profile notes</h2>
+            <h2 id="profile-notes" className="text-sm font-semibold text-amber-900">Profile notes</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted">
               {warnings.map((warning) => <li key={warning}>{WARNING_MESSAGES[warning]}</li>)}
             </ul>
@@ -169,10 +169,10 @@ export default function ReviewProfile({ summary, warnings = [], busy, error, onC
           </Entries>
           <div className="flex flex-wrap items-center gap-4">
             <button type="submit" className="action">{busy ? "Saving your profile…" : "Save and continue"}</button>
-            <button type="button" className="text-sm font-semibold text-indigo-300 underline" onClick={onBack}>Change context</button>
+            <button type="button" className="text-sm font-semibold text-indigo-700 underline" onClick={onBack}>Change context</button>
           </div>
         </fieldset>
-        {(validationError || error) && <p role="alert" className="mt-4 text-sm text-red-300">{validationError || error}</p>}
+        {(validationError || error) && <p role="alert" className="mt-4 text-sm text-red-700">{validationError || error}</p>}
       </form>
     </main>
   );
