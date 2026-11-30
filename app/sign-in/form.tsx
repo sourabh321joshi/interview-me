@@ -63,16 +63,18 @@ export default function SignInForm({ google, destination }: { google: boolean; d
 
         <div className="mx-auto flex w-full max-w-[480px] flex-1 items-center px-6 pb-14 pt-6 sm:px-10">
           <section aria-labelledby="auth-title" className="w-full">
-            <h1 id="auth-title" className="text-4xl font-semibold tracking-tight sm:text-[2.65rem]">
-              {register ? "Create your account" : "Welcome back"}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              {register ? "Create an account to save your interviews and feedback." : "Sign in to continue your interview practice."}
-            </p>
+            <div key={register ? "register" : "sign-in"} className="auth-heading">
+              <h1 id="auth-title" className="text-4xl font-semibold tracking-tight sm:text-[2.65rem]">
+                {register ? "Create your account" : "Welcome back"}
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                {register ? "Create an account to save your interviews and feedback." : "Sign in to continue your interview practice."}
+              </p>
+            </div>
 
             {google && (
               <>
-                <button type="button" className="mt-7 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-input-line bg-white px-4 text-sm font-semibold hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
+                <button type="button" className="mt-7 flex min-h-11 w-full items-center justify-center rounded-lg border border-input-line bg-white px-4 text-sm font-semibold hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
                   disabled={busy !== null} onClick={signInWithGoogle}>
                   {busy === "google" ? "Opening Google…" : "Continue with Google"}
                 </button>
@@ -83,7 +85,7 @@ export default function SignInForm({ google, destination }: { google: boolean; d
             )}
 
             <form onSubmit={submit} className={google ? "grid gap-4" : "mt-7 grid gap-4"}>
-              {register && <label className="grid gap-1.5 text-sm font-medium">
+              {register && <label className="auth-name-field grid gap-1.5 text-sm font-medium">
                 Your name
                 <input className="field" name="name" required autoComplete="name" />
               </label>}
@@ -102,7 +104,7 @@ export default function SignInForm({ google, destination }: { google: boolean; d
             </form>
             <div className="mt-6 flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-1 text-sm text-muted">
               <span>{register ? "Already have an account?" : "New to Interview Me?"}</span>
-              <button type="button" className="cursor-pointer rounded-sm font-semibold text-indigo-700 underline-offset-4 hover:underline disabled:opacity-60" disabled={busy !== null}
+              <button type="button" className="rounded-sm font-semibold text-indigo-700 underline-offset-4 hover:underline disabled:opacity-60" disabled={busy !== null}
                 onClick={() => { setRegister(!register); setError(""); }}>
                 {register ? "Sign in" : "Create an account"}
               </button>

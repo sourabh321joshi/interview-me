@@ -8,14 +8,14 @@ export default function Home() {
         <Link href="/interview" className="text-sm font-medium text-indigo-700 hover:text-foreground">Start practice</Link>
       </header>
       <div className="grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-        <section>
+        <section className="landing-intro">
           <h1 className="max-w-xl text-4xl font-semibold tracking-tight sm:text-6xl">Practice talking through what you built.</h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
             Take a five-minute developer interview with questions about your projects and feedback grounded in your answers.
           </p>
           <Link className="action mt-7" href="/interview">Start a practice interview</Link>
         </section>
-        <section className="surface p-5 sm:p-7" aria-labelledby="example">
+        <section className="landing-example surface p-5 sm:p-7" aria-labelledby="example">
           <h2 id="example" className="text-sm font-semibold text-indigo-700">Example interview</h2>
           <p className="mt-4 text-xl font-semibold">How did you keep your Kanban board in sync across tabs?</p>
           <blockquote className="mt-4 border-l-2 border-indigo-400 pl-4 text-muted">
