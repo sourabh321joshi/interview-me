@@ -136,3 +136,5 @@ Verified a local production build with a separate MongoDB database and fictitiou
 The app now uses a white theme with darker text for alerts, links, and feedback highlights. Sign-in and account creation share a responsive layout with Google and email options. The interview coding editor also uses a light theme.
 
 The landing headline and sample interview card now enter in sequence, and sign-in and account creation fade in their changing content. Motion is disabled when the browser requests reduced motion. Enabled controls use a pointer cursor throughout the app.
+
+The auth buttons now declare pointer cursors explicitly. The protected Vercel preview uses a branch-specific auth origin, and Google OAuth accepts its exact callback. Production uses its own configured origin.

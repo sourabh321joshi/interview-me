@@ -74,7 +74,7 @@ export default function SignInForm({ google, destination }: { google: boolean; d
 
             {google && (
               <>
-                <button type="button" className="mt-7 flex min-h-11 w-full items-center justify-center rounded-lg border border-input-line bg-white px-4 text-sm font-semibold hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
+                <button type="button" className="mt-7 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-input-line bg-white px-4 text-sm font-semibold hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
                   disabled={busy !== null} onClick={signInWithGoogle}>
                   {busy === "google" ? "Opening Google…" : "Continue with Google"}
                 </button>
@@ -98,13 +98,13 @@ export default function SignInForm({ google, destination }: { google: boolean; d
                 <input className="field" name="password" type="password" minLength={8} required autoComplete={register ? "new-password" : "current-password"} />
               </label>
               {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-              <button type="submit" className="action mt-1 min-h-11 w-full text-sm" disabled={busy !== null}>
+              <button type="submit" className="action mt-1 min-h-11 w-full cursor-pointer text-sm disabled:cursor-not-allowed" disabled={busy !== null}>
                 {busy === "email" ? (register ? "Creating account…" : "Signing in…") : (register ? "Create account" : "Sign in")}
               </button>
             </form>
             <div className="mt-6 flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-1 text-sm text-muted">
               <span>{register ? "Already have an account?" : "New to Interview Me?"}</span>
-              <button type="button" className="rounded-sm font-semibold text-indigo-700 underline-offset-4 hover:underline disabled:opacity-60" disabled={busy !== null}
+              <button type="button" className="cursor-pointer rounded-sm font-semibold text-indigo-700 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-60" disabled={busy !== null}
                 onClick={() => { setRegister(!register); setError(""); }}>
                 {register ? "Sign in" : "Create an account"}
               </button>

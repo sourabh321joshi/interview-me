@@ -9,7 +9,7 @@ export default function SignOut() {
     <Link className="mr-4 underline" href="/voice-test">Voice test</Link>
     <Link className="mr-4 underline" href="/history">History</Link>
     <Link className="mr-4 underline" href="/account">Account</Link>
-    <button onClick={async () => {
+    <button type="button" className="cursor-pointer underline-offset-4 hover:underline" onClick={async () => {
       try { const result = await client.signOut();
         if (result.error) setFailed(true); else window.location.replace("/");
       } catch { setFailed(true); }
