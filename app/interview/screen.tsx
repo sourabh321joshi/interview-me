@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import AddContext from "./add-context";
 import InterviewSetup from "./interview-setup";
-import { playQuestionClip } from "./play-question-clip";
+import { createQuestionPlayback } from "./play-question-clip";
 import InterviewRoom, { type RoomTurn } from "./interview-room";
 import ReviewProfile from "./review-profile";
 import type { Warning } from "@/lib/profile-builder";
@@ -119,20 +119,18 @@ export default function InterviewPage() {
     voiceRun.current?.abort();
     voiceRun.current = controller;
     const requestedAt = performance.now();
-    let queue = Promise.resolve();
-    let player: HTMLAudioElement | undefined;
+    let player: ReturnType<typeof createQuestionPlayback> | undefined;
     let firstAudio = true;
     function enqueue(clip: VoiceClip) {
       setStreamedVoiceSeq(clip.seq);
       if (controller.signal.aborted) return;
       setStreamingAudio(true);
-      player ??= new Audio();
-      const audio = player;
-      queue = queue.then(() => playQuestionClip(audio, id, clip, controller.signal, () => {
+      player ??= createQuestionPlayback(id, controller.signal, () => {
         if (!firstAudio) return;
         firstAudio = false;
         performance.measure("interview-first-audio", { start: requestedAt, end: performance.now() });
-      })).catch(() => {
+      });
+      void player.enqueue(clip).catch(() => {
         if (!controller.signal.aborted) {
           setVoiceError("Luna playback unavailable. Select Play question to use your device voice.");
           controller.abort();
@@ -149,7 +147,7 @@ export default function InterviewPage() {
       controller.abort();
       setError(errorText(e));
     } finally {
-      void queue.finally(() => {
+      void (player?.finished() ?? Promise.resolve()).catch(() => {}).finally(() => {
         if (voiceRun.current === controller) {
           voiceRun.current = null;
           setStreamingAudio(false);
