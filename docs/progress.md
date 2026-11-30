@@ -138,3 +138,5 @@ The app now uses a white theme with darker text for alerts, links, and feedback 
 The landing headline and sample interview card now enter in sequence, and sign-in and account creation fade in their changing content. Motion is disabled when the browser requests reduced motion. Enabled controls use a pointer cursor throughout the app.
 
 The auth buttons now declare pointer cursors explicitly. The protected Vercel preview uses a branch-specific auth origin, and Google OAuth accepts its exact callback. Production uses its own configured origin.
+
+Luna now prepares queued sentence audio independently of playback, while playing each clip in order. A saved question of up to 500 characters is synthesized as one clip. Mocked tests verify that the second clip is requested before the first finishes and that stopping skips buffered clips.

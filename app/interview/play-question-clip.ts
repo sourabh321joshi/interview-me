@@ -1,7 +1,6 @@
-export async function playQuestionClip(
-  audio: HTMLAudioElement, id: string, clip: { seq: number; text: string; proof?: string },
-  signal: AbortSignal, onPlaying?: () => void,
-) {
+type QuestionClip = { seq: number; text: string; proof?: string };
+
+async function fetchQuestionClip(id: string, clip: QuestionClip, signal: AbortSignal) {
   signal.throwIfAborted();
   const response = await fetch("/api/v1/voice/tts", {
     method: "POST",
@@ -10,7 +9,10 @@ export async function playQuestionClip(
     signal,
   });
   if (!response.ok) throw new Error("Question audio unavailable");
-  const blob = await response.blob();
+  return response.blob();
+}
+
+async function playQuestionClip(audio: HTMLAudioElement, blob: Blob, signal: AbortSignal, onPlaying?: () => void) {
   signal.throwIfAborted();
   const url = URL.createObjectURL(blob);
   let cancel = () => {};
@@ -30,4 +32,23 @@ export async function playQuestionClip(
     audio.pause();
     URL.revokeObjectURL(url);
   }
+}
+
+export function createQuestionPlayback(id: string, signal: AbortSignal, onPlaying?: () => void) {
+  const audio = new Audio();
+  let downloads: Promise<Blob | void> = Promise.resolve();
+  let playback = Promise.resolve();
+
+  return {
+    enqueue(clip: QuestionClip) {
+      // Start preparing the next clip as soon as the previous download finishes.
+      const buffered = downloads.then(() => fetchQuestionClip(id, clip, signal));
+      // Handle a failed download immediately, even while its playback slot is waiting.
+      void buffered.catch(() => {});
+      downloads = buffered;
+      playback = playback.then(async () => playQuestionClip(audio, await buffered, signal, onPlaying));
+      return playback;
+    },
+    finished: () => playback,
+  };
 }
