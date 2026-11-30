@@ -44,7 +44,7 @@ export default function AddContext({ onBuild, onManual, busy, error }: Props) {
   return (
     <main className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
       <header className="border-b border-line py-5">
-        <Link href="/" className="font-semibold text-foreground hover:text-indigo-300">Interview Me</Link>
+        <Link href="/" className="font-semibold text-foreground hover:text-indigo-700">Interview Me</Link>
       </header>
       <div className="mx-auto mt-9 max-w-2xl sm:mt-14">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Add your context</h1>
@@ -76,7 +76,7 @@ export default function AddContext({ onBuild, onManual, busy, error }: Props) {
                   type="button"
                   aria-describedby="resume-hint"
                   onClick={() => input.current?.click()}
-                  className="rounded-md text-sm font-semibold text-indigo-300 hover:text-white disabled:opacity-50"
+                  className="rounded-md text-sm font-semibold text-indigo-700 hover:text-foreground disabled:opacity-50"
                 >
                   {resume ? "Replace PDF" : "Choose PDF"}
                 </button>
@@ -85,7 +85,7 @@ export default function AddContext({ onBuild, onManual, busy, error }: Props) {
                 ) : null}
                 <p id="resume-hint" className="mt-2 text-sm text-muted">Drag and drop a PDF here. Maximum 5 MB.</p>
               </div>
-              {fileError && <p role="alert" className="mt-2 text-sm text-red-300">{fileError}</p>}
+              {fileError && <p role="alert" className="mt-2 text-sm text-red-700">{fileError}</p>}
             </div>
             <label className="block text-sm font-semibold">
               GitHub username <span className="font-normal text-muted">(optional)</span>
@@ -102,8 +102,8 @@ export default function AddContext({ onBuild, onManual, busy, error }: Props) {
               <p className="text-sm text-muted">Your resume PDF is discarded after processing.</p>
             </div>
           </fieldset>
-          {busy && <p role="status" className="mt-4 text-sm text-indigo-300">{busy}</p>}
-          {error && !fileError && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
+          {busy && <p role="status" className="mt-4 text-sm text-indigo-700">{busy}</p>}
+          {error && !fileError && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
         </form>
       </div>
     </main>

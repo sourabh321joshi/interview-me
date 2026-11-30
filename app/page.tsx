@@ -5,7 +5,7 @@ export default function Home() {
     <main className="mx-auto max-w-6xl px-5 sm:px-10">
       <header className="flex items-center justify-between gap-4 border-b border-line py-5">
         <p className="font-semibold tracking-tight">Interview Me</p>
-        <Link href="/interview" className="text-sm font-medium text-indigo-300 hover:text-white">Start practice</Link>
+        <Link href="/interview" className="text-sm font-medium text-indigo-700 hover:text-foreground">Start practice</Link>
       </header>
       <div className="grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
         <section>
@@ -16,7 +16,7 @@ export default function Home() {
           <Link className="action mt-7" href="/interview">Start a practice interview</Link>
         </section>
         <section className="surface p-5 sm:p-7" aria-labelledby="example">
-          <h2 id="example" className="text-sm font-semibold text-indigo-300">Example interview</h2>
+          <h2 id="example" className="text-sm font-semibold text-indigo-700">Example interview</h2>
           <p className="mt-4 text-xl font-semibold">How did you keep your Kanban board in sync across tabs?</p>
           <blockquote className="mt-4 border-l-2 border-indigo-400 pl-4 text-muted">
             “I used Socket.IO to broadcast updates after each change.”

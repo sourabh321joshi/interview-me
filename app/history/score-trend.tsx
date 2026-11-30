@@ -40,7 +40,7 @@ export default function ScoreTrend({ rows, dimensions, roles }: {
       {latest ? <>
         <strong className="text-2xl font-semibold tabular-nums">{latest.score}<span className="ml-1 text-base text-muted">/ 5</span></strong>
         <span className="text-sm text-muted">Latest scored interview</span>
-        {change !== null && <span className="rounded-md bg-background px-2 py-1 text-xs text-indigo-200">
+        {change !== null && <span className="rounded-md bg-background px-2 py-1 text-xs text-indigo-800">
           {formatChange.format(change)} {Math.abs(change) === 1 ? "point" : "points"} from previous score
         </span>}
       </> : <p className="text-sm text-muted">No {dimensions[dimension].toLowerCase()} scores on this page.</p>}
@@ -67,7 +67,7 @@ export default function ScoreTrend({ rows, dimensions, roles }: {
                     <span aria-hidden="true" className={active ? "mb-1 h-1 w-3 bg-indigo-300" : "mb-1 h-1 w-3 bg-muted"} />
                   ) : (
                     <span aria-hidden="true" style={{ height: point.score * 20 + "%" }}
-                      className={`flex w-3/5 max-w-10 justify-center rounded-t pt-1 text-xs font-semibold tabular-nums ${active ? "bg-indigo-300 text-slate-950" : "bg-indigo-500/50 text-indigo-50 group-hover:bg-indigo-400/70"}`}>
+                      className={`flex w-3/5 max-w-10 justify-center rounded-t pt-1 text-xs font-semibold tabular-nums ${active ? "bg-indigo-300 text-slate-950" : "bg-indigo-200 text-indigo-950 group-hover:bg-indigo-300"}`}>
                       {point.score}
                     </span>
                   )}
@@ -84,7 +84,7 @@ export default function ScoreTrend({ rows, dimensions, roles }: {
         <time dateTime={selected.date}>{date.format(new Date(selected.date))}</time>
         {" · "}{roles[selected.role] ?? selected.role}{" · "}{selected.score == null ? "Unscored" : selected.score + "/5"}
       </p>
-      <Link className="text-indigo-200 underline" href={`/report?interview=${selected.id}`}>View selected feedback</Link>
+      <Link className="text-indigo-800 underline" href={`/report?interview=${selected.id}`}>View selected feedback</Link>
     </div>}
   </section>;
 }

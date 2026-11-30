@@ -30,10 +30,10 @@ export default function TranscriptView({ report, startedAt, turns }: {
             {new Date(startedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
           </time>}
         </div>
-        <a href="#report" className="text-sm font-semibold text-indigo-300 underline">Back to report</a>
+        <a href="#report" className="text-sm font-semibold text-indigo-700 underline">Back to report</a>
       </header>
 
-      {turns === null ? <p role="alert" className="mt-6 text-sm text-red-300">Could not load the transcript.</p>
+      {turns === null ? <p role="alert" className="mt-6 text-sm text-red-700">Could not load the transcript.</p>
         : turns.length === 0 ? <p className="mt-6 text-sm text-muted">This interview has no transcript.</p>
         : (
           <ol aria-label="Interview transcript" className="surface mt-6 space-y-5 p-4 sm:p-6">
@@ -47,7 +47,7 @@ export default function TranscriptView({ report, startedAt, turns }: {
                     <div className={`mb-1.5 flex flex-wrap items-center gap-2 text-xs ${candidate ? "justify-end" : ""}`}>
                       <span className="font-semibold">{candidate ? "You" : "Interviewer"}</span>
                       <span className="tabular-nums text-muted">{timestamp(turn.t_offset_ms)}</span>
-                      {cited && <span className="rounded border border-indigo-400/30 bg-indigo-500/15 px-1.5 py-0.5 text-indigo-200">Mentioned in report</span>}
+                      {cited && <span className="rounded border border-indigo-400/30 bg-indigo-500/15 px-1.5 py-0.5 text-indigo-800">Mentioned in report</span>}
                     </div>
                     <p className={`whitespace-pre-wrap break-words rounded-xl border px-3.5 py-2.5 text-sm leading-relaxed sm:text-base ${candidate ? "border-indigo-400/30 bg-indigo-500/10" : "border-line bg-background"}`}>
                       {segments.map((part, i) => part.highlighted

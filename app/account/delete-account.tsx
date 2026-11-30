@@ -35,8 +35,8 @@ export default function DeleteAccount() {
         Type DELETE to confirm
         <input className="field mt-2" autoComplete="off" value={confirmation} onChange={event => setConfirmation(event.target.value)} />
       </label>
-      {error && <p role="alert" className="text-red-300">{error}</p>}
-      <button className="rounded border border-red-400 px-4 py-2 text-red-300 disabled:opacity-50" disabled={confirmation !== "DELETE" || busy}>
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+      <button className="rounded border border-red-400 px-4 py-2 text-red-700 disabled:opacity-50" disabled={confirmation !== "DELETE" || busy}>
         {busy ? "Deleting account..." : "Permanently delete account"}
       </button>
     </form>

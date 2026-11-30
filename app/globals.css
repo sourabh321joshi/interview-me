@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --background: #0c0d10;
-  --foreground: #f4f5f8;
-  --panel: #15171d;
-  --line: #2b2e38;
-  --muted: #a7adba;
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #171727;
+  --panel: #f8f9fc;
+  --line: #e1e3ed;
+  --muted: #53586c;
+  --input-line: #8a90a4;
 }
 
 @theme inline {
@@ -15,6 +16,7 @@
   --color-panel: var(--panel);
   --color-line: var(--line);
   --color-muted: var(--muted);
+  --color-input-line: var(--input-line);
 }
 
 body {
@@ -24,20 +26,26 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #a5b4fc;
+  outline: 2px solid #4f46e5;
   outline-offset: 3px;
 }
 
 @layer components {
   .action {
-    @apply inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-500 disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50;
   }
 
   .field {
-    @apply w-full min-w-0 rounded-lg border border-line bg-background px-3 py-2.5 text-foreground placeholder:text-muted disabled:opacity-60;
+    @apply w-full min-w-0 rounded-lg border border-input-line bg-background px-3 py-2.5 text-foreground placeholder:text-muted disabled:opacity-60;
   }
 
   .surface {
     @apply rounded-xl border border-line bg-panel;
   }
+}
+
+.auth-story {
+  background-color: #eeefff;
+  background-image: radial-gradient(#7773ba2e 1px, transparent 1px), linear-gradient(150deg, #f6f6ff 10%, #e8e9ff 85%);
+  background-size: 19px 19px, 100% 100%;
 }

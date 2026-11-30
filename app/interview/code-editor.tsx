@@ -22,7 +22,7 @@ export default function CodeEditor({ value, onChange, disabled }: {
       if (closed || !host.current) return;
       const model = monaco.editor.createModel(initial.current, "javascript");
       const editor = monaco.editor.create(host.current, {
-        model, readOnly: readOnly.current, theme: "vs-dark", automaticLayout: true, ariaLabel: "JavaScript source code",
+        model, readOnly: readOnly.current, theme: "vs", automaticLayout: true, ariaLabel: "JavaScript source code",
         minimap: { enabled: false }, scrollBeyondLastLine: false, tabSize: 2, fontSize: 14,
       });
       instance.current = editor;
