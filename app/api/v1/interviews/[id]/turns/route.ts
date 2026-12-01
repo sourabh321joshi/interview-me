@@ -28,15 +28,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const enc = new TextEncoder();
   const frame = (event: string, data: unknown) => enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  const streamCancel = new AbortController();
+  const signal = AbortSignal.any([request.signal, streamCancel.signal]);
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
+        if (signal.aborted) return;
         if (prepared.kind === "replay") {
           controller.enqueue(frame("turn.end", prepared.end));
         } else {
           controller.enqueue(frame("turn.start", prepared.start));
           let tail = "";
-          for await (const ev of prepared.run()) {
+          for await (const ev of prepared.run(signal)) {
+            if (signal.aborted) break;
             if (ev.type === "delta") controller.enqueue(frame("text.delta", { text: ev.text }));
             if (prepared.voice) {
               const seq = prepared.start.seq;
@@ -51,11 +55,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           }
         }
       } catch {
+        if (signal.aborted) return;
         console.warn("turn stream failed"); // never log prompt or transcript content
         controller.enqueue(frame("error", { code: "upstream_unavailable", message: "Please try again.", retryable: true }));
       } finally {
-        controller.close();
+        if (!streamCancel.signal.aborted) controller.close();
       }
+    },
+    cancel(reason) {
+      streamCancel.abort(reason);
     },
   });
   return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" } });

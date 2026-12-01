@@ -45,7 +45,7 @@ export function createOpenAiProvider(client?: OpenAI): LlmProvider {
     },
     async *stream(req): AsyncGenerator<StreamEvent> {
       try {
-        const events = await get().responses.create({ ...params(req), stream: true }, { timeout: req.timeoutMs });
+        const events = await get().responses.create({ ...params(req), stream: true }, { timeout: req.timeoutMs, signal: req.signal });
         let usage = mapUsage(null);
         for await (const ev of events) {
           if (ev.type === "response.output_text.delta") yield { type: "delta", text: ev.delta };

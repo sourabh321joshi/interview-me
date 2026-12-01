@@ -112,18 +112,20 @@ export function createLlm(deps: LlmDeps) {
   }
 
   // Streams text deltas for an interview turn. Retries once only if nothing was sent yet.
-  async function* streamTurn(input: CallInput): AsyncGenerator<string> {
+  async function* streamTurn(input: CallInput & { signal?: AbortSignal }): AsyncGenerator<string> {
     let model = models("turn");
     let yielded = false;
     for (let attempt = 0; ; attempt++) {
       const startedAt = now();
       try {
-        for await (const ev of deps.provider.stream({ model, system: input.system, messages: input.messages, timeoutMs: DEFAULT_TIMEOUT_MS.turn })) {
+        input.signal?.throwIfAborted();
+        for await (const ev of deps.provider.stream({ model, system: input.system, messages: input.messages, timeoutMs: DEFAULT_TIMEOUT_MS.turn, signal: input.signal })) {
           if (ev.type === "delta") { yielded = true; yield ev.text; }
           else await record("turn", model, input.ctx, ev.usage, startedAt);
         }
         return;
       } catch (err) {
+        input.signal?.throwIfAborted();
         if (attempt === 0 && !yielded && err instanceof LlmError && err.retryable) {
           if (err.providerStatus === 503) model = await retryModel(model);
           continue;

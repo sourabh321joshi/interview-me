@@ -59,6 +59,15 @@ export function createMongoProfilesStore(): ProfilesStore {
   };
 }
 
+export async function findLatestReadyProfile(userId: string) {
+  const profiles = (await getDb()).collection<Raw>(COLLECTIONS.candidate_profiles);
+  const profile = await profiles.findOne(
+    { user_id: userId, status: "ready", summary: { $ne: null } },
+    { sort: { created_at: -1, _id: -1 }, projection: { summary: 1 } },
+  );
+  return profile?.summary ? { id: profile._id.toString(), summary: profile.summary } : null;
+}
+
 export async function saveManualProfile(userId: string, summary: ProfileSummary, jobDescription: string) {
   const now = new Date();
   const result = await (await getDb()).collection(COLLECTIONS.candidate_profiles).insertOne({

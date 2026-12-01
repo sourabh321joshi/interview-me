@@ -86,6 +86,50 @@ beforeEach(() => { state.w = makeWorld([["Hi."], ["Why?"], ["Thanks."]]); setRat
 afterEach(() => { vi.restoreAllMocks(); delete process.env.RATE_GENERAL_PER_MINUTE; delete process.env.RATE_PROFILES_PER_DAY; });
 
 describe("routes", () => {
+  it("ends during a streamed reply and reports on the last submitted answer", async () => {
+    state.user = "u1";
+    const profile = await (await postProfiles(pdfRequest())).json();
+    const created = await postInterviews(req("/api/v1/interviews", {
+      profile_id: profile.id, role: "frontend", level: "fresher", duration_seconds: 180,
+    }));
+    expect(created.status).toBe(201);
+    const { id } = await created.json();
+    expect((await postStart(req("/start"), params(id))).status).toBe(200);
+    await turn(id, { type: "open" });
+    await turn(id, { type: "answer", text: A1 });
+
+    let canceled = false;
+    state.w.llm.streamTurn = async function* ({ signal }: { signal: AbortSignal }) {
+      yield "Follow-up still in progress.";
+      await new Promise<void>(resolve => {
+        if (signal.aborted) resolve();
+        else signal.addEventListener("abort", () => resolve(), { once: true });
+      });
+      canceled = signal.aborted;
+      yield "Late reply.";
+    };
+    const response = await postTurns(req("/turns", {
+      client_turn_id: crypto.randomUUID(), type: "answer", text: A2,
+    }), params(id));
+    expect(response.status).toBe(200);
+    const reader = response.body!.getReader();
+    try {
+      expect(new TextDecoder().decode((await reader.read()).value)).toContain("event: turn.start");
+      expect((await postEnd(req("/end"), params(id))).status).toBe(202);
+    } finally {
+      await reader.cancel();
+    }
+
+    await vi.waitFor(() => expect(canceled).toBe(true));
+    await Promise.all(state.w.pending);
+    const interview = await (await getInterview(req("/interview", undefined, "GET"), params(id))).json();
+    expect(interview.status).toBe("completed");
+    expect(interview.turns.at(-1)).toMatchObject({ speaker: "candidate", text: A2 });
+    const report = await getReport(req("/report", undefined, "GET"), params(id));
+    expect(report.status).toBe(200);
+    expect(await report.text()).toContain(A2);
+  });
+
   it("authorizes the first voice sentence before the interviewer reply ends", async () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "fixture-signing-secret");
     vi.stubEnv("NODE_ENV", "development");
