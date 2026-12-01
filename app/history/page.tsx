@@ -7,7 +7,8 @@ import { HistoryQuery, listInterviewHistory } from "@/lib/history";
 import { DIMENSIONS, type Dimension } from "@/lib/report-schema";
 import { historyTrendRows } from "@/lib/history-trend";
 import ScoreTrend from "./score-trend";
-import SignOut from "../sign-in/sign-out";
+import AppNavigation from "../components/app-navigation";
+import { LoadingStatus } from "../components/spinner";
 
 type Props = { searchParams: Promise<{ cursor?: string }> };
 const roles: Record<string, string> = { frontend: "Frontend", backend: "Backend", fullstack: "Full-stack" };
@@ -26,7 +27,7 @@ async function History({ searchParams }: Props) {
   const trendRows = historyTrendRows(items);
 
   return <>
-    <SignOut />
+    <AppNavigation current="/history" />
     <main className="mx-auto max-w-5xl px-5 py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold">Interview history</h1>
@@ -63,5 +64,5 @@ async function History({ searchParams }: Props) {
 }
 
 export default function Page(props: Props) {
-  return <Suspense fallback={<p>Loading history...</p>}><History {...props} /></Suspense>;
+  return <Suspense fallback={<LoadingStatus className="mx-auto max-w-5xl px-5 py-8">Loading history…</LoadingStatus>}><History {...props} /></Suspense>;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Spinner } from "../components/spinner";
 import { useState } from "react";
 import type { Warning } from "@/lib/profile-builder";
 import { ProfilePatchSchema, type ProfileSummary } from "@/lib/schemas";
@@ -116,9 +116,6 @@ export default function ReviewProfile({ summary, warnings = [], busy, error, onC
 
   return (
     <main className="mx-auto max-w-4xl px-5 pb-12 sm:px-8">
-      <header className="border-b border-line py-5">
-        <Link href="/" className="font-semibold hover:text-indigo-700">Interview Me</Link>
-      </header>
       <form onSubmit={submit} className="mx-auto mt-9 max-w-2xl sm:mt-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Review your profile</h1>
         <p className="mt-3 text-muted">Check what we took from your resume. Edit anything you’d like the interviewer to get right.</p>
@@ -168,7 +165,7 @@ export default function ReviewProfile({ summary, warnings = [], busy, error, onC
             </>}
           </Entries>
           <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" className="action">{busy ? "Saving your profile…" : "Save and continue"}</button>
+            <button type="submit" className="action">{busy && <Spinner />}{busy ? "Saving your profile…" : "Save and continue"}</button>
             <button type="button" className="text-sm font-semibold text-indigo-700 underline" onClick={onBack}>Change context</button>
           </div>
         </fieldset>

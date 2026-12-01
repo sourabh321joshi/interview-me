@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Spinner } from "../components/spinner";
 
 export default function AuraPreview() {
   const clips = useRef(new Map<string, string>());
@@ -62,7 +63,7 @@ export default function AuraPreview() {
         <option value="asteria">Asteria</option><option value="luna">Luna</option>
       </select>
     </label>
-    <button type="button" className="action" disabled={loading} onClick={preview}>{loading ? "Loading sample..." : "Preview voice"}</button>
+    <button type="button" className="action" disabled={loading} onClick={preview}>{loading && <Spinner />}{loading ? "Loading sample…" : "Preview voice"}</button>
     <audio ref={player} controls aria-label="Deepgram voice sample" className="w-full" />
     <p role="status">{status}</p>
   </section>;

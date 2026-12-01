@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Spinner } from "../components/spinner";
 import { useRef, useState } from "react";
 
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
@@ -43,9 +43,6 @@ export default function AddContext({ onBuild, onManual, busy, error }: Props) {
 
   return (
     <main className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
-      <header className="border-b border-line py-5">
-        <Link href="/" className="font-semibold text-foreground hover:text-indigo-700">Interview Me</Link>
-      </header>
       <div className="mx-auto mt-9 max-w-2xl sm:mt-14">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Add your context</h1>
         <p className="mt-3 leading-relaxed text-muted">
@@ -97,12 +94,12 @@ export default function AddContext({ onBuild, onManual, busy, error }: Props) {
               <textarea name="job_description" rows={4} maxLength={5000} className="field mt-2 font-normal" placeholder="Paste the job description to tailor your interview." />
             </label>
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-              <button type="submit" className="action" disabled={!resume || !!fileError}>Build my profile</button>
+              <button type="submit" className="action" disabled={!resume || !!fileError}>{busy && <Spinner />}{busy || "Build my profile"}</button>
               <button type="button" className="text-sm font-semibold underline" onClick={event => onManual(String(new FormData(event.currentTarget.form!).get("job_description") ?? "").trim())}>Enter profile manually</button>
               <p className="text-sm text-muted">Your resume PDF is discarded after processing.</p>
             </div>
           </fieldset>
-          {busy && <p role="status" className="mt-4 text-sm text-indigo-700">{busy}</p>}
+          {busy && <p role="status" className="sr-only">{busy}</p>}
           {error && !fileError && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
         </form>
       </div>

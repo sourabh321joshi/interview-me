@@ -1,11 +1,15 @@
 import Link from "next/link";
+import BrandLink from "./components/brand-link";
 
 export default function Home() {
   return (
     <main className="mx-auto max-w-6xl px-5 sm:px-10">
-      <header className="flex items-center justify-between gap-4 border-b border-line py-5">
-        <p className="font-semibold tracking-tight">Interview Me</p>
-        <Link href="/interview" className="text-sm font-medium text-indigo-700 hover:text-foreground">Start practice</Link>
+      <header className="flex min-h-[4.5rem] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line py-3">
+        <BrandLink />
+        <nav aria-label="Primary" className="flex items-center gap-2 sm:gap-4">
+          <Link href="/sign-in" className="rounded-lg px-2 py-2 text-sm font-semibold text-muted hover:bg-panel hover:text-indigo-800">Sign in</Link>
+          <Link href="/interview" className="rounded-lg bg-indigo-100 px-3 py-2 text-sm font-semibold text-indigo-900 hover:bg-indigo-200">Start practice</Link>
+        </nav>
       </header>
       <div className="grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
         <section className="landing-intro">

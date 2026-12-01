@@ -32,7 +32,7 @@ body {
 
 @layer components {
   .action {
-    @apply inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50;
   }
 
   .field {
@@ -101,5 +101,24 @@ body {
   @keyframes auth-fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
+  }
+}
+
+:root {
+  --app-navigation-height: 7rem;
+}
+
+.app-navigation {
+  height: var(--app-navigation-height);
+  grid-template-rows: 3.5rem 3rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --app-navigation-height: 4.5rem;
+  }
+
+  .app-navigation {
+    grid-template-rows: 1fr;
   }
 }

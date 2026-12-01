@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Spinner } from "../components/spinner";
 
 export default function LiveCaptions({ interviewId, onWords, onRecording, showCaptions = true, disabled = false }: { disabled?: boolean; interviewId?: string; showCaptions?: boolean; onWords?: (words: string) => void; onRecording?: (active: boolean) => void }) {
   const [active, setActive] = useState(false);
@@ -136,16 +137,17 @@ export default function LiveCaptions({ interviewId, onWords, onRecording, showCa
       end("Could not start live captions. Check your microphone permission and connection.");
     }
   }
+  const waiting = active && !status.startsWith("Listening");
   if (interviewId) return <div className="space-y-1 text-sm">
     <button type="button" className="rounded-lg border border-line px-3 py-1 font-semibold disabled:opacity-50" disabled={disabled} onClick={active ? () => finish.current?.() : start}>{active ? "Finish dictation" : "Dictate answer"}</button>
     <p className="text-xs text-muted">Dictation shares audio and profile skill terms with Deepgram.</p>
-    <p role="status" className="max-h-16 overflow-y-auto break-words text-sm text-indigo-800">{status}{active && showCaptions && caption ? " · " + caption : ""}</p>
+    <p role="status" className="max-h-16 overflow-y-auto break-words text-sm text-indigo-800">{waiting && <Spinner className="mr-2 size-3 align-middle" />}{status}{active && showCaptions && caption ? " · " + caption : ""}</p>
   </div>;
   return <section className="surface space-y-4 p-5">
     <h2 className="font-semibold">Live captions</h2>
     <p className="text-muted">Starting sends microphone audio to Deepgram for up to one minute. Speak in English or Hinglish. Deepgram usage charges may apply.</p>
     <button className="action" onClick={active ? () => finish.current?.() : start}>{active ? "Stop live captions" : "Start live captions"}</button>
-    <p role="status">{status}</p>
+    <p role="status" className="flex items-center gap-2">{waiting && <Spinner />}{status}</p>
     <p aria-live="polite">{caption}</p>
   </section>;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Spinner } from "../components/spinner";
 import { useEffect, useState } from "react";
 
 const phases = [
@@ -19,15 +19,12 @@ export default function ReportWrapUp({ ready, onViewReport }: { ready: boolean; 
 
   return (
     <main className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
-      <header className="border-b border-line py-5">
-        <Link href="/" className="font-semibold hover:text-indigo-700">Interview Me</Link>
-      </header>
       <section className="surface mx-auto mt-10 max-w-xl px-5 py-10 text-center sm:mt-16 sm:px-9 sm:py-14"
         aria-labelledby="wrap-up-title">
         {ready ? (
           <span aria-hidden="true" className="mx-auto mb-5 flex size-12 items-center justify-center rounded-full bg-indigo-500/15 text-2xl text-indigo-800">✓</span>
         ) : (
-          <span aria-hidden="true" className="mx-auto mb-5 block size-12 rounded-full border-2 border-line border-t-indigo-300 motion-safe:animate-spin" />
+          <Spinner className="mx-auto mb-5 block size-12 text-indigo-600" />
         )}
         <h1 id="wrap-up-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Great work, interview complete.</h1>
         {ready ? (

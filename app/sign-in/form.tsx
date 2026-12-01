@@ -1,7 +1,8 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
-import Link from "next/link";
+import BrandLink from "../components/brand-link";
+import { Spinner } from "../components/spinner";
 import { useState, type FormEvent } from "react";
 
 const client = createAuthClient();
@@ -50,15 +51,7 @@ export default function SignInForm({ google, destination }: { google: boolean; d
     <main className="grid min-h-svh lg:grid-cols-[minmax(360px,0.95fr)_minmax(0,1.05fr)]">
       <div className="flex min-w-0 flex-col">
         <header className="flex min-h-20 items-center px-6 sm:px-10 lg:px-12">
-          <Link href="/" className="inline-flex items-center gap-2.5 font-semibold tracking-tight">
-            <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-indigo-700">
-              <span className="relative flex h-3.5 w-4 flex-col justify-center gap-0.5 rounded-sm border border-white px-0.5 after:absolute after:-bottom-0.5 after:left-0.5 after:size-1 after:rotate-45 after:border-r after:border-b after:border-white after:bg-indigo-700">
-                <span className="h-px w-2 bg-white" />
-                <span className="h-px w-1.5 bg-white" />
-              </span>
-            </span>
-            Interview Me
-          </Link>
+          <BrandLink />
         </header>
 
         <div className="mx-auto flex w-full max-w-[480px] flex-1 items-center px-6 pb-14 pt-6 sm:px-10">
@@ -74,8 +67,9 @@ export default function SignInForm({ google, destination }: { google: boolean; d
 
             {google && (
               <>
-                <button type="button" className="mt-7 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-input-line bg-white px-4 text-sm font-semibold hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
+                <button type="button" className="mt-7 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-input-line bg-white px-4 text-sm font-semibold hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
                   disabled={busy !== null} onClick={signInWithGoogle}>
+                  {busy === "google" && <Spinner />}
                   {busy === "google" ? "Opening Google…" : "Continue with Google"}
                 </button>
                 <div className="my-5 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
@@ -84,7 +78,7 @@ export default function SignInForm({ google, destination }: { google: boolean; d
               </>
             )}
 
-            <form onSubmit={submit} className={google ? "grid gap-4" : "mt-7 grid gap-4"}>
+            <form method="post" onSubmit={submit} className={google ? "grid gap-4" : "mt-7 grid gap-4"}>
               {register && <label className="auth-name-field grid gap-1.5 text-sm font-medium">
                 Your name
                 <input className="field" name="name" required autoComplete="name" />
@@ -99,6 +93,7 @@ export default function SignInForm({ google, destination }: { google: boolean; d
               </label>
               {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
               <button type="submit" className="action mt-1 min-h-11 w-full cursor-pointer text-sm disabled:cursor-not-allowed" disabled={busy !== null}>
+                {busy === "email" && <Spinner />}
                 {busy === "email" ? (register ? "Creating account…" : "Signing in…") : (register ? "Create account" : "Sign in")}
               </button>
             </form>
