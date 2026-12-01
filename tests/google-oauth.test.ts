@@ -1,7 +1,10 @@
 import { expect, it, vi } from "vitest";
 import { getAuth } from "@/lib/auth";
 
-it("starts Google OAuth with encrypted state and no database connection", async () => {
+const collection = vi.hoisted(() => ({ createIndex: vi.fn(async () => "fixture-index"), insertOne: vi.fn() }));
+vi.mock("@/lib/db", () => ({ getDb: async () => ({ collection: () => collection }) }));
+
+it("starts Google OAuth with encrypted state and no verification writes", async () => {
   const origin = "https://interview.example.com";
   vi.stubEnv("MONGODB_URI", "mongodb://127.0.0.1:1/test?serverSelectionTimeoutMS=50");
   vi.stubEnv("BETTER_AUTH_URL", origin);
@@ -16,6 +19,7 @@ it("starts Google OAuth with encrypted state and no database connection", async 
       body: JSON.stringify({ provider: "google", callbackURL: "/interview" }),
     }));
     expect(response.status).toBe(200);
+    expect(collection.insertOne).not.toHaveBeenCalled();
     const result = await response.json();
     const authorization = new URL(result.url);
     expect(authorization.origin).toBe("https://accounts.google.com");
