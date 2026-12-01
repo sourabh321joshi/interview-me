@@ -7,10 +7,10 @@ import { useState, type FormEvent } from "react";
 
 const client = createAuthClient();
 
-export default function SignInForm({ google, destination }: { google: boolean; destination: string }) {
+export default function SignInForm({ google, destination, authUnavailable }: { google: boolean; destination: string; authUnavailable: boolean }) {
   const [register, setRegister] = useState(false);
   const [busy, setBusy] = useState<"email" | "google" | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(authUnavailable ? "Sign-in is temporarily unavailable. Try again in a moment." : "");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

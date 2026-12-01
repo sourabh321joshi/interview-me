@@ -152,3 +152,5 @@ Signed-in pages share a responsive navigation bar with an active-page indicator 
 ## Production domain
 
 Interview Me uses `https://sourabh.store` as its public origin. Namecheap remains the DNS provider. The apex A record points to the value assigned by the Vercel project, and Vercel manages the HTTPS certificate. Production `BETTER_AUTH_URL` is `https://sourabh.store`. The Google OAuth client allows `https://sourabh.store/api/auth/callback/google`.
+
+A production OAuth loop exposed a failed MongoDB connection being reused. The app now waits for the initial connection and drops failed connection attempts so later requests can recover. Google OAuth still uses an encrypted state cookie. Sign-in displays a retry message if auth cannot start.
