@@ -144,3 +144,7 @@ Luna now prepares queued sentence audio independently of playback, while playing
 ## Sign-in, profile, and voice latency
 
 Google OAuth initiation now uses Better Auth's encrypted state cookie, so the redirect to Google can be prepared without opening a database connection. MongoDB still stores users and sessions. Profile building overlaps the optional GitHub lookup with resume analysis and returns the updated profile from the save operation. Luna groups sentences that are ready together and skips the extra ownership read for server-signed clips. The atomic audio budget and ownership check remain in place.
+
+## Navigation and loading feedback
+
+Signed-in pages share a responsive navigation bar with an active-page indicator and sign-out feedback. Authentication, profile work, interview setup and replies, reports, code execution, voice connection and previews, and sandbox checkout show spinners while work is in progress. The indicators retain their status labels when reduced motion is enabled.

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { interviewPlans } from "@/lib/interview-plans";
+import { LoadingStatus } from "../components/spinner";
 
 type Receipt = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type CheckoutOptions = {
@@ -69,6 +70,7 @@ export default function TestCredits({ keyId, balances }: { keyId: string; balanc
       }
       if (!window.Razorpay) throw new Error("Razorpay checkout could not load.");
       const { order_id } = await paymentRequest("checkout", { plan: plan.id });
+      setStatus("");
       new window.Razorpay({
         key: keyId, order_id, name: "Interview Me", description: plan.seconds / 60 + "-minute test interview",
         handler(receipt) {
@@ -97,7 +99,7 @@ export default function TestCredits({ keyId, balances }: { keyId: string; balanc
           onClick={() => void start(plan)}>Test pay ₹{plan.amount / 100}</button>
       </li>)}
     </ul>
-    {status && <p role="status" className="text-sm text-indigo-800">{status}</p>}
+    {status && (openingCheckout || busy ? <LoadingStatus>{status}</LoadingStatus> : <p role="status" className="text-sm text-indigo-800">{status}</p>)}
     {pendingReceipt && !busy && <button type="button" className="text-sm underline" onClick={() => void confirm(pendingReceipt)}>Check payment again</button>}
   </section>;
 }

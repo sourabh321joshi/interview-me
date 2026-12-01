@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Spinner } from "../components/spinner";
 import { codingChallenge, summarizeCodingCases, type CodingCaseResult } from "@/lib/coding-challenge";
 import { runCodingCase, runJavaScript } from "./run-javascript";
 import CodeEditor from "./code-editor";
@@ -155,11 +156,10 @@ export default function InterviewRoom({
   }, [turns, visibleLive]);
 
   return (
-    <main className="mx-auto flex h-dvh max-w-5xl flex-col px-4 py-4 sm:px-8 sm:py-7">
+    <main className="mx-auto flex h-[calc(100dvh-var(--app-navigation-height))] min-h-[34rem] max-w-5xl flex-col px-4 py-4 sm:px-8 sm:py-7">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>
-          <Link href="/" className="text-sm font-semibold text-indigo-700 hover:text-foreground">Interview Me</Link>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Practice interview</h1>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Practice interview</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {!finished && remaining !== null && (
@@ -172,7 +172,8 @@ export default function InterviewRoom({
             <Link href={`/report?interview=${interviewId}`} className="action text-sm">View feedback</Link>
           ) : (
             <button type="button" onClick={() => void onEnd()} disabled={busy || speaking || lunaPlaying}
-              className="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-muted hover:border-indigo-400 hover:text-foreground disabled:opacity-50">
+              className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-muted hover:border-indigo-400 hover:text-foreground disabled:opacity-50">
+              {ending && <Spinner />}
               {ending ? "Ending…" : "End and get feedback"}
             </button>
           )}
@@ -191,7 +192,10 @@ export default function InterviewRoom({
               className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold hover:border-indigo-400 disabled:opacity-50">
               {speaking ? "Stop playback" : "Play question"}
             </button>}
-            <p role="status" className="text-sm text-muted">{voiceError || status}</p>
+            <p role="status" className="flex items-center gap-2 text-sm text-muted">
+              {!voiceError && replying && !live && !lunaPlaying && <Spinner className="size-3 text-indigo-600" />}
+              {voiceError || status}
+            </p>
             {!finished && <label className="flex cursor-pointer items-center gap-2 text-sm">
               <input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)}
                 className="size-4 accent-indigo-500" />
@@ -254,12 +258,14 @@ export default function InterviewRoom({
               </div>
               <CodeEditor value={code} onChange={setCode} disabled={!canAnswer} />
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="rounded-lg border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50"
                   disabled={!canAnswer || !!runningCode || !canRun} onClick={() => void runCode("code")}>
+                  {runningCode === "code" && <Spinner />}
                   {runningCode === "code" ? "Running..." : "Run code"}
                 </button>
-                <button type="button" className="rounded-lg border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50"
                   disabled={!canAnswer || !!runningCode || !canRun} onClick={() => void runCode("tests")}>
+                  {runningCode === "tests" && <Spinner />}
                   {runningCode === "tests" ? "Testing..." : "Run tests"}
                 </button>
                 <button className="action" disabled={!canSubmit || !!runningCode || !canRun}>Submit code</button>

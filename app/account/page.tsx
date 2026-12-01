@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUserId } from "@/lib/auth";
-import SignOut from "../sign-in/sign-out";
+import AppNavigation from "../components/app-navigation";
+import { LoadingStatus } from "../components/spinner";
 import { createMongoUsersStore } from "@/lib/interviews-store";
 import { testCheckoutConfig } from "@/lib/test-checkout";
 import TestCredits from "./test-credits";
@@ -15,7 +16,7 @@ async function Account() {
   const config = testCheckoutConfig();
   const balance = config ? await createMongoUsersStore().allowance(userId, 1) : null;
   return <>
-    <SignOut />
+    <AppNavigation current="/account" />
     <main className="mx-auto max-w-xl px-5 py-12">
       <Link className="underline" href="/interview">Back to interview</Link>
       <h1 className="mt-6 text-3xl font-semibold">Your account</h1>
@@ -26,5 +27,5 @@ async function Account() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<p>Loading account...</p>}><Account /></Suspense>;
+  return <Suspense fallback={<LoadingStatus className="mx-auto max-w-5xl px-5 py-8">Loading account…</LoadingStatus>}><Account /></Suspense>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LoadingStatus } from "../components/spinner";
 
 export default function CodeEditor({ value, onChange, disabled }: {
   value: string;
@@ -46,7 +47,7 @@ export default function CodeEditor({ value, onChange, disabled }: {
   if (status === "unavailable") return <textarea className="field h-52 font-mono" aria-label="JavaScript source code"
     value={value} onChange={event => onChange(event.target.value)} disabled={disabled} />;
   return <>
-    {status === "loading" && <p role="status" className="text-sm text-muted">Loading JavaScript editor...</p>}
+    {status === "loading" && <LoadingStatus>Loading JavaScript editor…</LoadingStatus>}
     <div className="h-52 overflow-hidden rounded-lg border border-line sm:h-64" ref={host} />
   </>;
 }

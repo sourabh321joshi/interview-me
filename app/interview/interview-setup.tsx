@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Spinner } from "../components/spinner";
 import { useState } from "react";
 import { FREE_DURATION, interviewPlans } from "@/lib/interview-plans";
 import { hasInterviewSlotForDuration, type InterviewAllowance } from "@/lib/quota";
@@ -52,9 +53,6 @@ export default function InterviewSetup({ quota, busy, error, onStart, onReview }
   const free = quota?.free_interviews_remaining ?? 0;
   return (
     <main className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
-      <header className="border-b border-line py-5">
-        <Link href="/" className="font-semibold hover:text-indigo-700">Interview Me</Link>
-      </header>
       <div className="mx-auto mt-9 max-w-3xl sm:mt-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Set up your interview</h1>
         <p className="mt-3 text-muted">Choose the role, level, and length for your practice interview.</p>
@@ -100,13 +98,13 @@ export default function InterviewSetup({ quota, busy, error, onStart, onReview }
             </fieldset>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="luna" /> Read questions aloud with Luna (sends question text to Deepgram)</label>
             <div role="status" className="rounded-lg border border-line bg-background px-4 py-3 text-sm">
-              {quota === undefined ? "Checking interview allowance..." : quota === null ? "Interview allowance could not be loaded. It will be checked when you start." : <>
+              {quota === undefined ? <span className="flex items-center gap-2"><Spinner className="size-4 text-indigo-600" />Checking interview allowance…</span> : quota === null ? "Interview allowance could not be loaded. It will be checked when you start." : <>
                 <p className="font-semibold">{free ? "One free 3-minute interview available" : "Free 3-minute interview used"}</p>
                 {!available(duration) && <p className="mt-1 text-muted">You need a credit for this length. <Link href="/account" className="text-indigo-700 underline">View interview credits</Link></p>}
               </>}
             </div>
             <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
-              <button type="submit" className="action" disabled={!canStart}>{busy || "Start interview"}</button>
+              <button type="submit" className="action" disabled={!canStart}>{busy && <Spinner />}{busy || "Start interview"}</button>
               <button type="button" className="text-sm font-semibold text-indigo-700 underline disabled:opacity-50" onClick={onReview}>Review profile</button>
             </div>
           </fieldset>
