@@ -12,7 +12,7 @@ export type NewProfile = Pick<ProfileDoc, "user_id" | "github_username" | "job_d
 export interface ProfilesStore {
   insert(doc: NewProfile): Promise<string>;
   findOwned(userId: string, id: string): Promise<ProfileDoc | null>;
-  markReady(userId: string, id: string, data: { summary: ProfileSummary; github_summary: GithubSummary | null }): Promise<void>;
+  markReady(userId: string, id: string, data: { summary: ProfileSummary; github_summary: GithubSummary | null }): Promise<ProfileDoc | null>;
   markFailed(userId: string, id: string, errorCode: string): Promise<void>;
   patchSummary(userId: string, id: string, patch: Partial<ProfileSummary>): Promise<ProfileDoc | null>;
 }
@@ -37,7 +37,13 @@ export function createMongoProfilesStore(): ProfilesStore {
     },
     async markReady(userId, id, data) {
       const _id = oid(id);
-      if (_id) await (await col()).updateOne({ _id, user_id: userId }, { $set: { status: "ready", ...data, updated_at: new Date() } });
+      if (!_id) return null;
+      const updated = await (await col()).findOneAndUpdate(
+        { _id, user_id: userId },
+        { $set: { status: "ready", ...data, updated_at: new Date() } },
+        { returnDocument: "after" },
+      );
+      return updated ? toDoc(updated) : null;
     },
     async markFailed(userId, id, errorCode) {
       const _id = oid(id);

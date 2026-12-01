@@ -12,7 +12,7 @@ export function memoryStore(): ProfilesStore & { docs: Map<string, ProfileDoc> }
       return id;
     },
     async findOwned(u, id) { return own(u, id); },
-    async markReady(u, id, data) { const d = own(u, id); if (d) Object.assign(d, { status: "ready", ...data }); },
+    async markReady(u, id, data) { const d = own(u, id); return d ? Object.assign(d, { status: "ready" as const, ...data }) : null; },
     async markFailed(u, id, code) { const d = own(u, id); if (d) Object.assign(d, { status: "failed", error_code: code }); },
     async patchSummary(u, id, patch) { const d = own(u, id); if (!d || d.status !== "ready") return null; d.summary = { ...d.summary!, ...patch }; return d; },
   };

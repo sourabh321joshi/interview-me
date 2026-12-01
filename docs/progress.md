@@ -140,3 +140,7 @@ The landing headline and sample interview card now enter in sequence, and sign-i
 The auth buttons now declare pointer cursors explicitly. The protected Vercel preview uses a branch-specific auth origin, and Google OAuth accepts its exact callback. Production uses its own configured origin.
 
 Luna now prepares queued sentence audio independently of playback, while playing each clip in order. A saved question of up to 500 characters is synthesized as one clip. Mocked tests verify that the second clip is requested before the first finishes and that stopping skips buffered clips.
+
+## Sign-in, profile, and voice latency
+
+Google OAuth initiation now uses Better Auth's encrypted state cookie, so the redirect to Google can be prepared without opening a database connection. MongoDB still stores users and sessions. Profile building overlaps the optional GitHub lookup with resume analysis and returns the updated profile from the save operation. Luna groups sentences that are ready together and skips the extra ownership read for server-signed clips. The atomic audio budget and ownership check remain in place.
