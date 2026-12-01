@@ -7,6 +7,7 @@ export type LlmRequest = {
   messages: Message[];
   json?: boolean;
   timeoutMs: number;
+  signal?: AbortSignal;
 };
 export type StreamEvent = { type: "delta"; text: string } | { type: "done"; usage: Usage };
 

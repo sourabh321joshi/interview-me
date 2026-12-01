@@ -12,6 +12,9 @@ import type { InterviewAllowance } from "@/lib/quota";
 import type { ProfileSummary } from "@/lib/schemas";
 import { useEffect, useRef, useState } from "react";
 
+type SavedProfile = { id: string; summary: ProfileSummary; warnings?: Warning[] };
+type ActiveTurn = { controller: AbortController; submitted: Promise<void> };
+
 type VoiceClip = { seq: number; text: string; proof: string };
 
 type TurnRequest = { client_turn_id: string } & (
@@ -32,10 +35,16 @@ async function api(url: string, init?: RequestInit) {
 }
 
 // Reads the server-sent events from the turn endpoint.
-async function streamTurn(interviewId: string, body: object, onDelta: (t: string) => void, onClip: (clip: VoiceClip) => void) {
+async function streamTurn(interviewId: string, body: TurnRequest, handlers: {
+  signal: AbortSignal;
+  onResponse: () => void;
+  onDelta: (text: string) => void;
+  onClip: (clip: VoiceClip) => void;
+}) {
   const res = await fetch(`/api/v1/interviews/${interviewId}/turns`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: handlers.signal,
   });
+  handlers.onResponse();
   if (!res.ok || !res.body) {
     const json = await res.json().catch(() => ({}));
     throw new Error(json?.error?.message ?? "Request failed");
@@ -54,8 +63,8 @@ async function streamTurn(interviewId: string, body: object, onDelta: (t: string
       buf = buf.slice(i + 2);
       const event = /event: (.+)/.exec(frame)?.[1];
       const data = JSON.parse(/data: (.+)/.exec(frame)?.[1] ?? "{}");
-      if (event === "text.delta") onDelta(data.text);
-      else if (event === "voice.clip") onClip(data);
+      if (event === "text.delta") handlers.onDelta(data.text);
+      else if (event === "voice.clip") handlers.onClip(data);
       else if (event === "turn.end") result = { seq: data.seq, text: data.text, is_final: data.is_final };
       else if (event === "error") throw new Error(data.message ?? "The interviewer could not reply.");
     }
@@ -64,10 +73,10 @@ async function streamTurn(interviewId: string, body: object, onDelta: (t: string
   return result;
 }
 
-export default function InterviewPage() {
+export default function InterviewPage({ savedProfile }: { savedProfile: SavedProfile | null }) {
   const router = useRouter();
-  const [stage, setStage] = useState<"context" | "review" | "setup" | "chat">("context");
-  const [profile, setProfile] = useState<{ id: string; summary: ProfileSummary; warnings?: Warning[] } | null>(null);
+  const [stage, setStage] = useState<"context" | "review" | "setup" | "chat">(savedProfile ? "review" : "context");
+  const [profile, setProfile] = useState<SavedProfile | null>(savedProfile);
   const [quota, setQuota] = useState<InterviewAllowance | null>();
   const [manualJob, setManualJob] = useState("");
   const [interviewId, setInterviewId] = useState("");
@@ -75,7 +84,11 @@ export default function InterviewPage() {
   const [streamingAudio, setStreamingAudio] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const voiceRun = useRef<AbortController | null>(null);
-  useEffect(() => () => voiceRun.current?.abort(), []);
+  const activeTurn = useRef<ActiveTurn | null>(null);
+  useEffect(() => () => {
+    voiceRun.current?.abort();
+    activeTurn.current?.controller.abort();
+  }, []);
   const [voiceMode, setVoiceMode] = useState(false);
   const [turns, setTurns] = useState<RoomTurn[]>([]);
   const [live, setLive] = useState("");
@@ -115,6 +128,10 @@ export default function InterviewPage() {
     setPending(body);
     setBusy("The interviewer is replying…");
     setVoiceError("");
+    let markSubmitted = () => {};
+    const submitted = new Promise<void>(resolve => { markSubmitted = resolve; });
+    const request = { controller: new AbortController(), submitted: body.type === "open" ? Promise.resolve() : submitted };
+    activeTurn.current = request;
     const controller = new AbortController();
     voiceRun.current?.abort();
     voiceRun.current = controller;
@@ -139,14 +156,22 @@ export default function InterviewPage() {
     }
     try {
       let acc = "";
-      const r = await streamTurn(id, body, (d) => { acc += d; setLive(acc); }, enqueue);
+      const r = await streamTurn(id, body, {
+        signal: request.controller.signal,
+        onResponse: markSubmitted,
+        onDelta: text => { acc += text; setLive(acc); },
+        onClip: enqueue,
+      });
+      if (request.controller.signal.aborted) return;
       setTurns((t) => [...t, { speaker: "interviewer", seq: r.seq, text: r.text }]);
       setPending(null);
       if (r.is_final) setFinished(true);
     } catch (e) {
       controller.abort();
-      setError(errorText(e));
+      if (!request.controller.signal.aborted) setError(errorText(e));
     } finally {
+      markSubmitted();
+      if (activeTurn.current === request) activeTurn.current = null;
       void (player?.finished() ?? Promise.resolve()).catch(() => {}).finally(() => {
         if (voiceRun.current === controller) {
           voiceRun.current = null;
@@ -305,11 +330,15 @@ export default function InterviewPage() {
   }
 
   async function endNow() {
-    if (busy || ending) return;
+    if (ending) return;
     setError("");
     setEnding(true);
+    stopStreamingAudio();
     try {
+      // The turn endpoint saves the candidate's submission before opening the reply stream.
+      await activeTurn.current?.submitted;
       await api(`/api/v1/interviews/${interviewId}/end`, { method: "POST" });
+      activeTurn.current?.controller.abort();
       router.push(`/report?interview=${interviewId}`);
     } catch (e) {
       setError(errorText(e));

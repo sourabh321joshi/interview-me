@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BrandLink from "./components/brand-link";
+import { FREE_DURATION } from "@/lib/interview-plans";
 
 export default function Home() {
   return (
@@ -15,7 +16,7 @@ export default function Home() {
         <section className="landing-intro">
           <h1 className="max-w-xl text-4xl font-semibold tracking-tight sm:text-6xl">Practice talking through what you built.</h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
-            Take a five-minute developer interview with questions about your projects and feedback grounded in your answers.
+            Start with a free {FREE_DURATION / 60}-minute developer interview with questions about your projects and feedback grounded in your answers.
           </p>
           <Link className="action mt-7" href="/interview">Start a practice interview</Link>
         </section>

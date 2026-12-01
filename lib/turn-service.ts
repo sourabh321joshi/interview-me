@@ -92,10 +92,10 @@ export type TurnEnd = { seq: number; text: string; is_final: boolean; remaining_
 export type TurnEvent = { type: "delta"; text: string } | ({ type: "end" } & TurnEnd);
 export type Prepared =
   | { kind: "replay"; end: TurnEnd }
-  | { kind: "stream"; voice?: boolean; start: { seq: number; phase: string; remaining_seconds: number }; run: () => AsyncGenerator<TurnEvent> };
+  | { kind: "stream"; voice?: boolean; start: { seq: number; phase: string; remaining_seconds: number }; run: (signal?: AbortSignal) => AsyncGenerator<TurnEvent> };
 export type TurnDeps = {
   interviews: InterviewsStore; profiles: ProfilesStore; now?: () => Date;
-  llm: { streamTurn(input: { system: string; messages: Message[]; ctx?: CallContext }): AsyncGenerator<string> };
+  llm: { streamTurn(input: { system: string; messages: Message[]; ctx?: CallContext; signal?: AbortSignal }): AsyncGenerator<string> };
 };
 
 const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -213,13 +213,14 @@ export async function prepareTurn(userId: string, id: string, raw: unknown, deps
   const e = elapsedMs / 1000;
   const phase = body.type === "open" ? "opening" : wrap ? "wrapup" : !b || e < b.opening ? "opening" : e < b.opening + b.project ? "project" : e < b.opening + b.project + b.fundamentals ? "fundamentals" : "wrapup";
 
-  async function* run(): AsyncGenerator<TurnEvent> {
+  async function* run(signal?: AbortSignal): AsyncGenerator<TurnEvent> {
+    signal?.throwIfAborted();
     const strip = new MarkerStripper();
     const elapsed = new ElapsedTagStripper();
     const chunks = wantsToEnd
       ? [`Thanks for practicing. Your interview is complete.
 ${MARKER}`]
-      : deps.llm.streamTurn({ system: interviewSystem, messages, ctx: { user_id: userId, interview_id: id } });
+      : deps.llm.streamTurn({ system: interviewSystem, messages, ctx: { user_id: userId, interview_id: id }, signal });
     let text = "";
     for await (const d of chunks) {
       const out = elapsed.push(strip.push(d));
@@ -230,6 +231,7 @@ ${MARKER}`]
     text = text.trim();
     if (!text) throw new LlmError("upstream_unavailable", "Empty reply", true);
 
+    signal?.throwIfAborted();
     const doneAt = deps.now?.() ?? new Date();
     const turn: Turn = { seq, speaker: "interviewer", kind: "text", text, t_offset_ms: doneAt.getTime() - startedAtMs, client_turn_id: null, created_at: doneAt };
     if (!(await deps.interviews.appendTurn(userId, id, seq, turn, null))) throw new DomainError("interview_not_active", "Another request is already in progress for this interview.");

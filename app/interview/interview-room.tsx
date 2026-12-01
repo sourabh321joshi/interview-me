@@ -146,7 +146,7 @@ export default function InterviewRoom({
     }
   }
 
-  const status = lunaPlaying ? "Luna is reading the question..." : speaking ? "Playing interviewer question..." : finished ? "Interview complete" : expired ? "Time is up" : ending ? "Ending interview…" : replying
+  const status = ending ? "Ending interview…" : lunaPlaying ? "Luna is reading the question..." : speaking ? "Playing interviewer question..." : finished ? "Interview complete" : expired ? "Time is up" : replying
     ? live ? "Interviewer is responding…" : "Interviewer is thinking…"
     : awaitingReply ? "Reply interrupted" : "Your turn";
 
@@ -168,10 +168,13 @@ export default function InterviewRoom({
               {clock(remaining)} left
             </span>
           )}
-          {finished ? (
+          {finished && !ending ? (
             <Link href={`/report?interview=${interviewId}`} className="action text-sm">View feedback</Link>
           ) : (
-            <button type="button" onClick={() => void onEnd()} disabled={busy || speaking || lunaPlaying}
+            <button type="button" disabled={ending} onClick={() => {
+              if (utterance.current) togglePlayback();
+              void onEnd();
+            }}
               className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-muted hover:border-indigo-400 hover:text-foreground disabled:opacity-50">
               {ending && <Spinner />}
               {ending ? "Ending…" : "End and get feedback"}

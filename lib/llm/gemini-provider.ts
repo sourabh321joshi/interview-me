@@ -65,11 +65,12 @@ export function createGeminiProvider(apiKey = process.env.GEMINI_API_KEY): LlmPr
       if (!apiKey) throw new LlmError("config", "GEMINI_API_KEY is not configured");
       let response: Response;
       try {
+        const timeout = AbortSignal.timeout(req.timeoutMs);
         response = await fetch(endpoint(req.model, true), {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify(body(req)),
-          signal: AbortSignal.timeout(req.timeoutMs),
+          signal: req.signal ? AbortSignal.any([req.signal, timeout]) : timeout,
         });
       } catch {
         throw toLlmError();
