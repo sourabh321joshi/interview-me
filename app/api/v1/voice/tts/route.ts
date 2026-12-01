@@ -30,14 +30,21 @@ export async function POST(request: Request) {
   const streamed = matchesVoiceProof(proof, user, interview_id, seq, text);
   // The final sentence may reach the browser just after the interview is marked complete.
   const active = { ...owner, mode: "voice", status: streamed ? { $in: ["in_progress", "completed"] } : "in_progress", ends_at: { $gt: new Date() } };
-  const iv = await interviews.findOne(active, { projection: { turns: { $elemMatch: { seq, speaker: "interviewer" } } } });
-  if (!iv || !(streamed || iv.turns?.[0]?.text.includes(text))) {
-    return apiError("interview_not_active", "Question unavailable for playback.");
+  if (!streamed) {
+    const iv = await interviews.findOne(active, { projection: { turns: { $elemMatch: { seq, speaker: "interviewer" } } } });
+    if (!iv?.turns?.[0]?.text.includes(text)) {
+      return apiError("interview_not_active", "Question unavailable for playback.");
+    }
   }
   const reserved = await interviews.updateOne({ ...active, $or: [
     { "usage_totals.tts_characters": { $exists: false } }, { "usage_totals.tts_characters": { $lte: 6000 - text.length } },
   ] }, { $inc: { "usage_totals.tts_characters": text.length } });
-  if (!reserved.modifiedCount) return apiError("rate_limited", "Voice playback budget reached.");
+  if (!reserved.modifiedCount) {
+    if (streamed && !await interviews.findOne(active, { projection: { _id: 1 } })) {
+      return apiError("interview_not_active", "Question unavailable for playback.");
+    }
+    return apiError("rate_limited", "Voice playback budget reached.");
+  }
   let audio: ArrayBuffer;
   try {
     const result = await fetch("https://api.deepgram.com/v1/speak?model=aura-2-luna-en&encoding=mp3", {
@@ -51,10 +58,13 @@ export async function POST(request: Request) {
     return apiError("upstream_unavailable", "Question audio unavailable.");
   }
   const cost = voiceCostUsd("tts", text.length);
-  await db.collection(COLLECTIONS.usage_events).insertOne({
+  const logUsage = db.collection(COLLECTIONS.usage_events).insertOne({
     user_id: user, interview_id: owner._id, kind: "tts", role: "voice", provider: "deepgram", model,
     tts_characters: text.length, est_cost_usd: cost, created_at: new Date(),
   });
-  if (cost !== null && cost > 0) await interviews.updateOne(owner, { $inc: { "usage_totals.est_cost_usd": cost } });
+  await Promise.all([
+    logUsage,
+    cost !== null && cost > 0 ? interviews.updateOne(owner, { $inc: { "usage_totals.est_cost_usd": cost } }) : undefined,
+  ]);
   return new Response(audio, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
 }

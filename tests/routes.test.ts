@@ -204,3 +204,14 @@ describe("logging and error bodies", () => {
     }
   });
 });
+
+it("groups available short sentences and keeps a long sentence together when it fits", async () => {
+  const { questionSegments } = await import("@/lib/streamed-voice");
+  const longQuestion = "How did you " + "test the user interface, ".repeat(13) + "and check accessibility?";
+  expect(questionSegments("Welcome. " + longQuestion, true).clips).toEqual(["Welcome. " + longQuestion]);
+  const oversized = "How did you " + "test the user interface, ".repeat(30) + "and check accessibility?";
+  const chunks = questionSegments(oversized, true).clips;
+  expect(chunks).toHaveLength(2);
+  expect(chunks.every(chunk => chunk.length <= 500)).toBe(true);
+  expect(chunks.join(" ")).toBe(oversized);
+});

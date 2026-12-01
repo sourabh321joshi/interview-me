@@ -15,6 +15,8 @@ export async function buildProfile(
   const warnings: Warning[] = [];
   if (input.resumeText.length < 300) warnings.push("resume_text_short");
 
+  const github = input.githubUsername && fetchGithubRepos(input.githubUsername, { fetchImpl: deps.fetchImpl, token: deps.githubToken });
+
   const summary = await deps.llm.generateJson("profile", ProfileSummarySchema, {
     system: loadPrompt("profile-resume"),
     messages: [{ role: "user", content: wrapData("resume", input.resumeText) }],
@@ -22,8 +24,8 @@ export async function buildProfile(
   });
 
   let github_summary: GithubSummary | null = null;
-  if (input.githubUsername) {
-    const gh = await fetchGithubRepos(input.githubUsername, { fetchImpl: deps.fetchImpl, token: deps.githubToken });
+  if (github) {
+    const gh = await github;
     if (!gh.ok) warnings.push(gh.warning);
     else if (gh.repos.length > 0) {
       let llmOut;

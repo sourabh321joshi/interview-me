@@ -14,11 +14,26 @@ export function matchesVoiceProof(proof: string | undefined, userId: string, int
 export function questionSegments(text: string, finished: boolean) {
   const sentences = [...new Intl.Segmenter("en", { granularity: "sentence" }).segment(text)];
   const ready = finished ? sentences : sentences.slice(0, -1);
-  const clips = ready.flatMap(({ segment }) => {
-    const pieces: string[] = [];
-    const chars = Array.from(segment.trim());
-    for (let i = 0; i < chars.length; i += 250) pieces.push(chars.slice(i, i + 250).join("").trim());
-    return pieces.filter(Boolean);
-  });
+  const clips: string[] = [];
+  let clip = "";
+  for (const { segment } of ready) {
+    const sentence = segment.trim();
+    if (!sentence) continue;
+    if (clip && clip.length + sentence.length + 1 <= 500) {
+      clip += " " + sentence;
+      continue;
+    }
+    if (clip) clips.push(clip);
+    clip = sentence;
+    while (clip.length > 500) {
+      const next = clip.slice(0, 500);
+      const boundary = next.search(/\s+\S*$/);
+      const limit = /[\uD800-\uDBFF]$/.test(next) ? 499 : 500;
+      const end = boundary >= 250 ? boundary : limit;
+      clips.push(clip.slice(0, end).trim());
+      clip = clip.slice(end).trimStart();
+    }
+  }
+  if (clip) clips.push(clip);
   return { clips, tail: finished ? "" : sentences.at(-1)?.segment ?? "" };
 }

@@ -22,3 +22,26 @@ it("only synthesizes stored questions with a reserved budget", async () => {
   expect(await (await POST(request())).text()).toBe("audio");
   expect(db.insertOne).toHaveBeenCalledWith(expect.objectContaining({ model: "aura-2-luna-en", tts_characters: 14 }));
 });
+
+it("reserves an authenticated streamed clip without a separate ownership read", async () => {
+  vi.stubEnv("BETTER_AUTH_SECRET", "fixture-signing-secret");
+  vi.stubEnv("DEEPGRAM_API_KEY", "fixture");
+  const { voiceProof } = await import("@/lib/streamed-voice");
+  const source = request();
+  const body = await source.json();
+  const proof = voiceProof("owner", body.interview_id, body.seq, body.text);
+  const signedRequest = () => new Request(source.url, {
+    method: "POST", headers: source.headers, body: JSON.stringify({ ...body, proof }),
+  });
+  const synthesize = vi.fn(async () => new Response("audio"));
+  vi.stubGlobal("fetch", synthesize);
+  db.updateOne.mockResolvedValueOnce({ modifiedCount: 0 }).mockResolvedValueOnce({ modifiedCount: 1 });
+  db.findOne.mockResolvedValueOnce(null);
+
+  expect((await POST(signedRequest())).status).toBe(409);
+  expect(synthesize).not.toHaveBeenCalled();
+  db.findOne.mockClear();
+  expect(await (await POST(signedRequest())).text()).toBe("audio");
+  expect(db.findOne).not.toHaveBeenCalled();
+  expect(db.updateOne.mock.calls[1][0]).toMatchObject({ user_id: "owner", mode: "voice" });
+});

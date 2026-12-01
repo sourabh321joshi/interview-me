@@ -23,8 +23,8 @@ export async function createProfile(
   const id = await deps.store.insert({ user_id: userId, github_username: input.githubUsername ?? null, job_description: input.jobDescription ?? null });
   try {
     const built = await buildProfile({ resumeText, githubUsername: input.githubUsername, ctx: { user_id: userId } }, deps);
-    await deps.store.markReady(userId, id, { summary: built.summary, github_summary: built.github_summary });
-    const profile = (await deps.store.findOwned(userId, id))!;
+    const profile = await deps.store.markReady(userId, id, { summary: built.summary, github_summary: built.github_summary });
+    if (!profile) throw new Error("Profile was removed before it finished processing.");
     return { profile, warnings: built.warnings };
   } catch (err) {
     await deps.store.markFailed(userId, id, err instanceof LlmError ? [err.code, err.providerStatus].filter(Boolean).join("_") : "internal");

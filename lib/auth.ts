@@ -18,7 +18,7 @@ async function configureAuth() {
     },
     emailAndPassword: { enabled: true },
     socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret } } : {},
-    account: { accountLinking: { enabled: false } },
+    account: { storeStateStrategy: "cookie", accountLinking: { enabled: false } },
   });
 }
 
