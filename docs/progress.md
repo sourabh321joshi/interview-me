@@ -148,3 +148,7 @@ Google OAuth initiation now uses Better Auth's encrypted state cookie, so the re
 ## Navigation and loading feedback
 
 Signed-in pages share a responsive navigation bar with an active-page indicator and sign-out feedback. Authentication, profile work, interview setup and replies, reports, code execution, voice connection and previews, and sandbox checkout show spinners while work is in progress. The indicators retain their status labels when reduced motion is enabled.
+
+## Production domain
+
+Interview Me uses `https://sourabh.store` as its public origin. Namecheap remains the DNS provider. The apex A record points to the value assigned by the Vercel project, and Vercel manages the HTTPS certificate. Production `BETTER_AUTH_URL` is `https://sourabh.store`. The Google OAuth client allows `https://sourabh.store/api/auth/callback/google`.
