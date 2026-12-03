@@ -82,6 +82,11 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
       }
       if (mode === "register") {
         const result = await client.signUp.email({ name: String(fields.get("name")).trim(), email: address, password });
+        if (result.error?.code === "EMAIL_ALREADY_REGISTERED") {
+          changeMode("signIn");
+          setError("This email already has an account. Sign in or reset your password.");
+          return;
+        }
         if (result.error) throw new Error(result.error.message || "Could not create your account. Try again.");
         beginVerification(password);
         return;

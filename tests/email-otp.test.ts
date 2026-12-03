@@ -113,6 +113,24 @@ describe("email and password", () => {
     expect((await auth.handler(request("/sign-in/email", { email, password: newPassword }))).ok).toBe(true);
   });
 
+  it("returns a conflict for a registered email without sending another verification code", async () => {
+    const auth = await getAuth();
+    const email = "duplicate@example.com";
+    const code = await register(email);
+    const verified = await auth.handler(request("/email-otp/verify-email", { email, otp: code, password }));
+    expect(verified.ok).toBe(true);
+
+    const duplicate = await auth.handler(request("/sign-up/email", {
+      email: email.toUpperCase(), password: "a-new-registration-password", name: "Another attempt",
+    }));
+    expect(duplicate.status).toBe(409);
+    expect(await duplicate.json()).toMatchObject({ code: "EMAIL_ALREADY_REGISTERED" });
+    expect(data.user).toHaveLength(1);
+    expect(data.session).toHaveLength(0);
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect((await auth.handler(request("/sign-in/email", { email, password }))).ok).toBe(true);
+  });
+
   it("caps repeated verification sends to the same normalized recipient", async () => {
     const auth = await getAuth();
     await register("limit@example.com");

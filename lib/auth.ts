@@ -78,6 +78,21 @@ async function configureAuth() {
         }
         if (verify && !record.user.emailVerified) await ctx.context.internalAdapter.deleteUserSessions(record.user.id);
       }),
+      after: createAuthMiddleware(async ctx => {
+        if (!email || ctx.path !== "/sign-up/email") return;
+        const result = ctx.context.returned;
+        const payload = result instanceof Response && result.ok ? await result.clone().json() : result;
+        const signedUp = payload?.user;
+        if (typeof signedUp?.id !== "string" || typeof signedUp.email !== "string") return;
+        // Better Auth returns a synthetic user ID for duplicate signup when verification is required.
+        const saved = await ctx.context.internalAdapter.findUserByEmail(signedUp.email);
+        if (saved && saved.user.id !== signedUp.id) {
+          throw APIError.from("CONFLICT", {
+            code: "EMAIL_ALREADY_REGISTERED",
+            message: "This email already has an account. Sign in or reset your password.",
+          });
+        }
+      }),
     },
     socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret } } : {},
     account: { storeStateStrategy: "cookie", accountLinking: { enabled: false } },
