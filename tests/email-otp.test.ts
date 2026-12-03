@@ -1,5 +1,3 @@
-import { betterAuth } from "better-auth";
-import { memoryAdapter } from "better-auth/adapters/memory";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAuth, getCurrentUserId } from "@/lib/auth";
 import { setRateLimitStoreForTests } from "@/lib/rate-limit";
@@ -45,64 +43,85 @@ function sentCode() {
   return String(message.text.match(/\b\d{6}\b/)?.[0]);
 }
 
-describe("email sign-in", () => {
-  it("creates no account or session until the inbox code is proven, then consumes the code", async () => {
+const password = "sample-long-password";
+
+async function register(email: string) {
+  const auth = await getAuth();
+  const signup = await auth.handler(request("/sign-up/email", { email, password, name: "Fixture" }));
+  expect(signup.ok).toBe(true);
+  expect(signup.headers.getSetCookie()).toEqual([]);
+  expect(deliver).toHaveBeenCalledTimes(1);
+  return sentCode();
+}
+
+describe("email and password", () => {
+  it("requires the signup password and inbox code before allowing password sign-in", async () => {
     const auth = await getAuth();
     const email = "new@example.com";
-    const password = "sample-long-password";
-    for (const path of ["/sign-up/email", "/sign-in/email"]) {
-      expect((await auth.handler(request(path, { email, password, name: "Fixture" }))).ok).toBe(false);
-    }
-    expect((await auth.handler(request("/email-otp/send-verification-otp", { email, type: "email-verification" }))).ok).toBe(false);
-    const send = await auth.handler(request("/email-otp/send-verification-otp", { email, type: "sign-in" }));
-    expect(send.ok).toBe(true);
-    expect(send.headers.getSetCookie()).toEqual([]);
-    expect(data.user).toHaveLength(0);
+    const code = await register(email);
+    expect(code).toMatch(/^\d{6}$/);
     expect(data.session).toHaveLength(0);
 
-    const code = sentCode();
-    expect(code).toMatch(/^\d{6}$/);
-    const wrongCode = code === "123456" ? "654321" : "123456";
-    const wrong = await auth.handler(request("/sign-in/email-otp", { email, otp: wrongCode }));
-    expect(wrong.ok).toBe(false);
-    expect(data.user).toHaveLength(0);
-    const verified = await auth.handler(request("/sign-in/email-otp", { email, otp: code }));
-    expect(verified.ok).toBe(true);
-    const { user } = await verified.json();
-    expect(user.emailVerified).toBe(true);
-    expect(await getCurrentUserId(cookies(verified))).toBe(user.id);
+    const early = await auth.handler(request("/sign-in/email", { email, password }));
+    expect(early.status).toBe(403);
+    expect((await early.json()).code).toBe("EMAIL_NOT_VERIFIED");
     expect((await auth.handler(request("/sign-in/email-otp", { email, otp: code }))).ok).toBe(false);
+
+    const verify = (body: object) => auth.handler(request("/email-otp/verify-email", { email, ...body }));
+    expect((await verify({ otp: code })).ok).toBe(false);
+    expect((await verify({ otp: code, password: "a-different-password" })).ok).toBe(false);
+    const wrongCode = code === "123456" ? "654321" : "123456";
+    expect((await verify({ otp: wrongCode, password })).ok).toBe(false);
+    expect((await verify({ otp: code, password })).ok).toBe(true);
+    expect((await verify({ otp: code, password })).ok).toBe(false);
+
+    const signedIn = await auth.handler(request("/sign-in/email", { email, password }));
+    expect(signedIn.ok).toBe(true);
+    expect(await getCurrentUserId(cookies(signedIn))).toBeTruthy();
+    expect(deliver).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the legacy account ID while revoking its old password and session", async () => {
-    const legacy = betterAuth({ database: memoryAdapter(data), baseURL: origin, secret, emailAndPassword: { enabled: true } });
-    const email = "returning@example.com";
-    const legacySignup = await legacy.handler(request("/sign-up/email", {
-      email, password: "legacy-fixture-password", name: "Returning user",
+  it("uses a single-use reset link and revokes the prior signed-in session", async () => {
+    const auth = await getAuth();
+    const email = "reset@example.com";
+    const code = await register(email);
+    expect((await auth.handler(request("/email-otp/verify-email", { email, otp: code, password }))).ok).toBe(true);
+    const oldSession = await auth.handler(request("/sign-in/email", { email, password }));
+    expect(oldSession.ok).toBe(true);
+
+    const resetRequest = { redirectTo: "/reset-password" };
+    const unknown = await auth.handler(request("/request-password-reset", { ...resetRequest, email: "unknown@example.com" }));
+    const known = await auth.handler(request("/request-password-reset", { ...resetRequest, email }));
+    expect(await unknown.json()).toEqual(await known.json());
+    expect(deliver).toHaveBeenCalledTimes(2);
+    const [, options] = deliver.mock.calls.at(-1)!;
+    const emailText = JSON.parse(String(options?.body)).text as string;
+    const link = new URL(emailText.split("\n\n")[1]);
+    expect(link.origin).toBe(origin);
+    expect(link.searchParams.get("callbackURL")).toBe("/reset-password");
+    const redirect = await auth.handler(new Request(link));
+    const landing = new URL(redirect.headers.get("location")!);
+    expect(landing.pathname).toBe("/reset-password");
+    const token = landing.searchParams.get("token");
+    expect(token).toBeTruthy();
+
+    const newPassword = "replacement-long-password";
+    expect((await auth.handler(request("/reset-password", { token, newPassword }))).ok).toBe(true);
+    expect((await auth.handler(request("/reset-password", { token, newPassword: password }))).ok).toBe(false);
+    expect(await getCurrentUserId(cookies(oldSession))).toBeUndefined();
+    expect((await auth.handler(request("/sign-in/email", { email, password }))).ok).toBe(false);
+    expect((await auth.handler(request("/sign-in/email", { email, password: newPassword }))).ok).toBe(true);
+  });
+
+  it("caps repeated verification sends to the same normalized recipient", async () => {
+    const auth = await getAuth();
+    await register("limit@example.com");
+    const resend = (email: string) => auth.handler(request("/email-otp/send-verification-otp", {
+      email, password, type: "email-verification",
     }));
-    expect(legacySignup.ok).toBe(true);
-    const { user: original } = await legacySignup.json();
-    expect(original.emailVerified).toBe(false);
-    const oldCookies = cookies(legacySignup);
-    expect(await getCurrentUserId(oldCookies)).toBeUndefined();
-
-    const auth = await getAuth();
-    const send = await auth.handler(request("/email-otp/send-verification-otp", { email, type: "sign-in" }));
-    expect(send.ok).toBe(true);
-    const verified = await auth.handler(request("/sign-in/email-otp", { email, otp: sentCode() }));
-    expect(verified.ok).toBe(true);
-    expect(await getCurrentUserId(cookies(verified))).toBe(original.id);
-    expect((await auth.api.getSession({ headers: oldCookies }))).toBeNull();
-    expect(data.account).toHaveLength(0);
-  });
-
-  it("limits repeated sends to the same recipient across requests", async () => {
-    const auth = await getAuth();
-    for (const email of ["limit@example.com", "LIMIT@example.com", "limit@example.com"]) {
-      expect((await auth.handler(request("/email-otp/send-verification-otp", { email, type: "sign-in" }))).ok).toBe(true);
-    }
-    const denied = await auth.handler(request("/email-otp/send-verification-otp", { email: "limit@example.com", type: "sign-in" }));
-    expect(denied.status).toBe(429);
+    expect((await resend("LIMIT@example.com")).ok).toBe(true);
+    expect((await resend("limit@example.com")).ok).toBe(true);
+    expect((await resend("limit@example.com")).status).toBe(429);
     expect(deliver).toHaveBeenCalledTimes(3);
   });
 });

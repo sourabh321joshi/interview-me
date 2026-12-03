@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
-import { emailSignInConfig, limitEmailCodeRequests, OTP_EXPIRY_SECONDS, sendSignInCode } from "./auth-email";
+import { emailSignInConfig, limitEmailCodeRequests, OTP_EXPIRY_SECONDS, RESET_EXPIRY_SECONDS, sendPasswordReset, sendVerificationCode } from "./auth-email";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { deleteAccountData } from "./account-deletion";
 import { getDb } from "./db";
@@ -23,28 +23,60 @@ async function configureAuth() {
         afterDelete: user => deleteAccountData(user.id),
       },
     },
-    emailAndPassword: { enabled: false },
+    emailAndPassword: {
+      enabled: Boolean(email),
+      requireEmailVerification: true,
+      autoSignIn: false,
+      resetPasswordTokenExpiresIn: RESET_EXPIRY_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: email ? ({ user, url }) => sendPasswordReset(email, user.email, url) : undefined,
+    },
+    emailVerification: { sendOnSignUp: true, sendOnSignIn: false },
     plugins: email ? [emailOTP({
       expiresIn: OTP_EXPIRY_SECONDS,
       allowedAttempts: 3,
       storeOTP: "encrypted",
       resendStrategy: "reuse",
-      sendVerificationOTP: ({ email: recipient, otp }) => sendSignInCode(email, recipient, otp),
+      overrideDefaultEmailVerification: true,
+      sendVerificationOTP: ({ email: recipient, otp, type }) =>
+        type === "email-verification" ? sendVerificationCode(email, recipient, otp) : Promise.resolve(),
     })] : [],
     disabledPaths: [
       "/verify-email",
-      "/email-otp/verify-email",
+      "/send-verification-email",
+      "/sign-in/email-otp",
+      "/email-otp/check-verification-otp",
       "/email-otp/request-password-reset",
       "/forget-password/email-otp",
       "/email-otp/reset-password",
     ],
     hooks: {
       before: createAuthMiddleware(async ctx => {
-        if (ctx.path !== "/email-otp/send-verification-otp") return;
-        if (ctx.body?.type !== "sign-in" || typeof ctx.body?.email !== "string") {
-          throw APIError.fromStatus("BAD_REQUEST", { message: "Request a sign-in code." });
+        const path = ctx.path;
+        const resend = path === "/email-otp/send-verification-otp";
+        const verify = path === "/email-otp/verify-email";
+        if (path === "/sign-up/email" || path === "/request-password-reset" || resend) {
+          if (typeof ctx.body?.email === "string") await limitEmailCodeRequests(ctx.body.email);
         }
-        await limitEmailCodeRequests(ctx.body.email);
+        if (!resend && !verify) return;
+        if (resend && ctx.body?.type !== "email-verification") {
+          throw APIError.fromStatus("BAD_REQUEST", { message: "Request an email verification code." });
+        }
+
+        // A mailbox code alone must never activate a password chosen by someone else.
+        const { email: address, password } = ctx.body ?? {};
+        if (typeof address !== "string" || typeof password !== "string" || password.length > 128) {
+          throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your email and password to verify your account." });
+        }
+        const record = await ctx.context.internalAdapter.findUserByEmail(address.toLowerCase(), { includeAccounts: true });
+        const hash = record?.accounts.find(account =>
+          account.providerId === "credential" && account.accountId === record.user.id
+        )?.password;
+        const valid = hash ? await ctx.context.password.verify({ hash, password }) : false;
+        if (!record || !valid) {
+          throw APIError.fromStatus("UNAUTHORIZED", { message: "The email or password is incorrect. Try signing in or resetting your password." });
+        }
+        if (verify && !record.user.emailVerified) await ctx.context.internalAdapter.deleteUserSessions(record.user.id);
       }),
     },
     socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret } } : {},
