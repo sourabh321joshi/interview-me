@@ -26,7 +26,7 @@ it("shows an account link for a signed-in visitor and sign-in for a guest", asyn
 });
 
 it("links the Practice logo to the homepage both during and after loading", () => {
-  const logoLink = /<a\b(?=[^>]*href="\/")[^>]*>.*?Interview Me<\/a>/s;
+  const logoLink = /<a\b(?=[^>]*href="\/")[^>]*>[\s\S]*?Interview Me<\/a>/;
   expect(renderToStaticMarkup(createElement(AppNavigation, { current: "/interview" }))).toMatch(logoLink);
   expect(renderToStaticMarkup(createElement(PracticePageLoading))).toMatch(logoLink);
 });
