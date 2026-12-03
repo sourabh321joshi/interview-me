@@ -8,7 +8,7 @@ import { DIMENSIONS, type Dimension } from "@/lib/report-schema";
 import { historyTrendRows } from "@/lib/history-trend";
 import ScoreTrend from "./score-trend";
 import AppNavigation from "../components/app-navigation";
-import { LoadingStatus } from "../components/spinner";
+import { HistoryPageLoading } from "../components/page-loading";
 
 type Props = { searchParams: Promise<{ cursor?: string }> };
 const roles: Record<string, string> = { frontend: "Frontend", backend: "Backend", fullstack: "Full-stack" };
@@ -64,5 +64,5 @@ async function History({ searchParams }: Props) {
 }
 
 export default function Page(props: Props) {
-  return <Suspense fallback={<LoadingStatus className="mx-auto max-w-5xl px-5 py-8">Loading history…</LoadingStatus>}><History {...props} /></Suspense>;
+  return <Suspense fallback={<HistoryPageLoading />}><History {...props} /></Suspense>;
 }

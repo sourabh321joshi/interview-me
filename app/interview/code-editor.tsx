@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LoadingStatus } from "../components/spinner";
+import { LoadingStatus } from "../components/loading";
 
 export default function CodeEditor({ value, onChange, disabled }: {
   value: string;

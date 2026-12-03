@@ -2,7 +2,6 @@
 
 import { createAuthClient } from "better-auth/react";
 import BrandLink from "../components/brand-link";
-import { Spinner } from "../components/spinner";
 import { useState, type FormEvent } from "react";
 
 const client = createAuthClient();
@@ -14,6 +13,13 @@ const headings = {
   forgot: "Reset your password",
 };
 type Mode = keyof typeof headings;
+
+const pendingLabels: Record<Mode, string> = {
+  signIn: "Signing in…",
+  register: "Creating account…",
+  verify: "Verifying code…",
+  forgot: "Requesting reset link…",
+};
 
 async function postEmailCode(action: "send-verification-otp" | "verify-email", body: object) {
   const response = await fetch(`/api/auth/email-otp/${action}`, {
@@ -34,7 +40,7 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
   const [email, setEmail] = useState("");
   const [pendingPassword, setPendingPassword] = useState("");
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState<"email" | "google" | null>(null);
+  const [busy, setBusy] = useState<"email" | "google" | "resend" | null>(null);
   const [error, setError] = useState(authUnavailable ? "Sign-in is temporarily unavailable. Try again in a moment." : "");
   const showGoogle = google && (mode === "signIn" || mode === "register");
 
@@ -53,7 +59,7 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
 
   async function resendCode() {
     if (busy) return;
-    setBusy("email");
+    setBusy("resend");
     setError("");
     try {
       await postEmailCode("send-verification-otp", { email: email.trim(), password: pendingPassword, type: "email-verification" });
@@ -142,7 +148,6 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
               <>
                 <button type="button" className="mt-7 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-input-line bg-white px-4 text-sm font-semibold hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
                   disabled={busy !== null} onClick={signInWithGoogle}>
-                  {busy === "google" && <Spinner />}
                   {busy === "google" ? "Opening Google…" : "Continue with Google"}
                 </button>
                 {emailEnabled && (
@@ -177,8 +182,7 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
                   </label>}
                   {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
                   <button type="submit" className="action mt-1 min-h-11 w-full cursor-pointer text-sm disabled:cursor-not-allowed" disabled={busy !== null}>
-                    {busy === "email" && <Spinner />}
-                    {mode === "verify" ? "Verify and sign in" : mode === "forgot" ? "Send reset link" : headings[mode]}
+                    {busy === "email" ? pendingLabels[mode] : mode === "verify" ? "Verify and sign in" : mode === "forgot" ? "Send reset link" : headings[mode]}
                   </button>
                 </form>
                 <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm font-semibold text-indigo-700">
@@ -191,7 +195,7 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
                       onClick={() => changeMode("forgot")}>Forgot password?</button>
                   </>}
                   {mode === "verify" && <button type="button" className="cursor-pointer hover:underline" disabled={busy !== null}
-                    onClick={() => void resendCode()}>Resend code</button>}
+                    onClick={() => void resendCode()}>{busy === "resend" ? "Sending code…" : "Resend code"}</button>}
                 </div>
               </>
             )}

@@ -3,7 +3,6 @@
 import { createAuthClient } from "better-auth/react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Spinner } from "../components/spinner";
 
 const client = createAuthClient();
 
@@ -55,7 +54,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
       </label>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <button className="action inline-flex min-h-11 items-center justify-center gap-2" type="submit" disabled={busy}>
-        {busy && <Spinner />} Set new password
+        {busy ? "Saving password…" : "Set new password"}
       </button>
       <Link className="text-sm underline" href="/sign-in?forgot=1">Request a new reset link</Link>
     </form>

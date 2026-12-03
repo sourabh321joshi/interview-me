@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import BrandLink from "../components/brand-link";
-import { LoadingStatus } from "../components/spinner";
+import { ResetPasswordPageLoading } from "../components/page-loading";
 import ResetPasswordForm from "./reset-form";
 
 export const metadata: Metadata = { title: "Reset your Interview Me password", referrer: "no-referrer" };
@@ -24,7 +24,7 @@ async function ResetPassword({ searchParams }: Props) {
 }
 
 export default function Page(props: Props) {
-  return <Suspense fallback={<LoadingStatus className="mx-auto max-w-xl px-6 py-10">Loading password reset…</LoadingStatus>}>
+  return <Suspense fallback={<ResetPasswordPageLoading />}>
     <ResetPassword {...props} />
   </Suspense>;
 }

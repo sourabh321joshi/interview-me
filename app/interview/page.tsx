@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/auth";
 import AppNavigation from "../components/app-navigation";
-import { LoadingStatus } from "../components/spinner";
+import { PracticePageLoading } from "../components/page-loading";
 import { consentPolicy, hasCurrentConsent } from "@/lib/consent";
 import ConsentScreen from "./consent-screen";
 import { findLatestReadyProfile } from "@/lib/profiles-store";
@@ -20,5 +20,5 @@ async function SignedIn({ searchParams }: Props) {
   return <><AppNavigation current="/interview" /><Screen savedProfile={savedProfile} /></>;
 }
 export default function Page({ searchParams }: Props) {
-  return <Suspense fallback={<LoadingStatus className="mx-auto max-w-5xl px-5 py-8">Loading interview…</LoadingStatus>}><SignedIn searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<PracticePageLoading />}><SignedIn searchParams={searchParams} /></Suspense>;
 }
