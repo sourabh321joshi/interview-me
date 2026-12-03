@@ -36,7 +36,7 @@ export default function AppNavigation({ current }: { current?: (typeof links)[nu
 
   return <header className="border-b border-line bg-white">
     <div className="app-navigation mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
-      <div className="col-start-1 row-start-1"><BrandLink href="/interview" /></div>
+      <div className="col-start-1 row-start-1"><BrandLink /></div>
       <nav aria-label="Primary" className="col-span-2 row-start-2 flex w-fit max-w-full items-center gap-0.5 rounded-xl border border-line bg-panel p-1 md:col-span-1 md:col-start-2 md:row-start-1">
         {links.map(({ href, label }) => href === current ? (
           <span key={href} aria-current="page" className="whitespace-nowrap rounded-lg bg-indigo-100 px-2 py-2 text-xs font-semibold text-indigo-900 sm:px-3 sm:text-sm">{label}</span>

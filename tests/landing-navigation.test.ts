@@ -1,7 +1,9 @@
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { AccountLink } from "@/app/components/landing-navigation";
-import BrandLink from "@/app/components/brand-link";
+import AppNavigation from "@/app/components/app-navigation";
+import { PracticePageLoading } from "@/app/components/page-loading";
 
 const { session } = vi.hoisted(() => ({ session: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -23,7 +25,8 @@ it("shows an account link for a signed-in visitor and sign-in for a guest", asyn
   expect(renderToStaticMarkup(await AccountLink())).toContain('href="/sign-in"');
 });
 
-it("can route the application logo to Practice while the public logo links home", () => {
-  expect(renderToStaticMarkup(BrandLink({ href: "/interview" }))).toContain('href="/interview"');
-  expect(renderToStaticMarkup(BrandLink({}))).toContain('href="/"');
+it("links the Practice logo to the homepage both during and after loading", () => {
+  const logoLink = /<a\b(?=[^>]*href="\/")[^>]*>.*?Interview Me<\/a>/s;
+  expect(renderToStaticMarkup(createElement(AppNavigation, { current: "/interview" }))).toMatch(logoLink);
+  expect(renderToStaticMarkup(createElement(PracticePageLoading))).toMatch(logoLink);
 });
