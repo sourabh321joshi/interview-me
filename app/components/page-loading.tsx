@@ -16,7 +16,7 @@ function AppPageLoading({ label, children }: { label: string; children: ReactNod
   return <>
     <header className="border-b border-line bg-white">
       <div className="app-navigation mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
-        <BrandLink />
+        <BrandLink href="/interview" />
         <div aria-hidden="true" className="col-span-2 row-start-2 flex w-full max-w-[19rem] items-center gap-2 rounded-xl border border-line bg-panel p-1.5 md:col-span-1 md:col-start-2 md:row-start-1 md:w-72">
           <Placeholder className="h-7 flex-1" />
           <Placeholder className="h-7 flex-1" />

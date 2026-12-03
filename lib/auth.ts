@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { getSessionCookie } from "better-auth/cookies";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { emailSignInConfig, limitEmailCodeRequests, OTP_EXPIRY_SECONDS, RESET_EXPIRY_SECONDS, sendPasswordReset, sendVerificationCode } from "./auth-email";
@@ -106,6 +107,12 @@ export function getAuth() {
 export async function getVerifiedSession(headers: Headers) {
   const session = await (await getAuth()).api.getSession({ headers });
   return session?.user.emailVerified ? session : null;
+}
+
+// Public pages can render immediately for visitors with no session cookie.
+export async function getPublicPageSession(headers: Headers) {
+  if (!getSessionCookie(headers)) return null;
+  return getVerifiedSession(headers).catch(() => null);
 }
 
 export async function getCurrentUserId(headers: Headers) {
