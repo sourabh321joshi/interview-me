@@ -1,11 +1,12 @@
 import { COLLECTIONS, getDb } from "./db";
 import { DomainError } from "./interview-service";
 
-export type LimitName = "general" | "profiles";
+export type LimitName = "general" | "profiles" | "auth_email";
 // Defaults from api-design-v0.1.md, section 9. Override with the environment variables while testing.
 const DEFAULTS = {
   general: { env: "RATE_GENERAL_PER_MINUTE", max: 60, windowMs: 60_000 },
   profiles: { env: "RATE_PROFILES_PER_DAY", max: 5, windowMs: 86_400_000 },
+  auth_email: { env: "RATE_AUTH_EMAIL_PER_TEN_MINUTES", max: 3, windowMs: 600_000 },
 } as const;
 
 export class RateLimitedError extends DomainError {
