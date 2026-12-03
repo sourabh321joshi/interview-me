@@ -1,36 +1,65 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
-import { emailOTPClient } from "better-auth/client/plugins";
 import BrandLink from "../components/brand-link";
 import { Spinner } from "../components/spinner";
 import { useState, type FormEvent } from "react";
 
-const client = createAuthClient({ plugins: [emailOTPClient()] });
+const client = createAuthClient();
 
-export default function SignInForm({ google, emailEnabled, destination, authUnavailable }: {
-  google: boolean; emailEnabled: boolean; destination: string; authUnavailable: boolean;
+const headings = {
+  signIn: "Sign in",
+  register: "Create an account",
+  verify: "Verify your email",
+  forgot: "Reset your password",
+};
+type Mode = keyof typeof headings;
+
+async function postEmailCode(action: "send-verification-otp" | "verify-email", body: object) {
+  const response = await fetch(`/api/auth/email-otp/${action}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.message || "Could not complete email verification. Try again.");
+  }
+}
+
+export default function SignInForm({ google, emailEnabled, destination, authUnavailable, forgot }: {
+  google: boolean; emailEnabled: boolean; destination: string; authUnavailable: boolean; forgot: boolean;
 }) {
+  const [mode, setMode] = useState<Mode>(forgot && emailEnabled ? "forgot" : "signIn");
   const [email, setEmail] = useState("");
-  const [codeSent, setCodeSent] = useState(false);
+  const [pendingPassword, setPendingPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<"email" | "google" | null>(null);
   const [error, setError] = useState(authUnavailable ? "Sign-in is temporarily unavailable. Try again in a moment." : "");
+  const showGoogle = google && (mode === "signIn" || mode === "register");
 
-  async function sendCode() {
-    if (busy) return;
+  function changeMode(next: Mode) {
+    setMode(next);
+    setPendingPassword("");
     setError("");
     setNotice("");
+  }
+
+  function beginVerification(password: string) {
+    setPendingPassword(password);
+    setMode("verify");
+    setNotice("Check your inbox for a six-digit code. It expires in five minutes.");
+  }
+
+  async function resendCode() {
+    if (busy) return;
     setBusy("email");
+    setError("");
     try {
-      const result = await client.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" });
-      if (result.error) setError(result.error.message || "Could not request a code. Try again.");
-      else {
-        setCodeSent(true);
-        setNotice("Check your inbox for a six-digit code. It expires in five minutes.");
-      }
-    } catch {
-      setError("Could not reach the server. Try again.");
+      await postEmailCode("send-verification-otp", { email: email.trim(), password: pendingPassword, type: "email-verification" });
+      setNotice("Check your inbox for the verification code.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not send a code. Try again.");
     } finally {
       setBusy(null);
     }
@@ -39,20 +68,39 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (!codeSent) {
-      await sendCode();
-      return;
-    }
-
-    const otp = String(new FormData(event.currentTarget).get("otp"));
+    const fields = new FormData(event.currentTarget);
+    const address = email.trim();
+    const password = mode === "verify" ? pendingPassword : String(fields.get("password") ?? "");
     setError("");
     setBusy("email");
     try {
-      const result = await client.signIn.emailOtp({ email: email.trim(), otp });
-      if (result.error) setError(result.error.message || "Could not verify the code. Try again.");
-      else window.location.assign(destination);
-    } catch {
-      setError("Could not reach the server. Try again.");
+      if (mode === "forgot") {
+        const result = await client.requestPasswordReset({ email: address, redirectTo: "/reset-password" });
+        if (result.error) throw new Error(result.error.message || "Could not request a reset link. Try again.");
+        setNotice("If an account uses this address, a password reset link will arrive by email.");
+        return;
+      }
+      if (mode === "register") {
+        const result = await client.signUp.email({ name: String(fields.get("name")).trim(), email: address, password });
+        if (result.error) throw new Error(result.error.message || "Could not create your account. Try again.");
+        beginVerification(password);
+        return;
+      }
+      if (mode === "verify") {
+        await postEmailCode("verify-email", { email: address, password, otp: String(fields.get("otp")) });
+        changeMode("signIn");
+      }
+      const result = await client.signIn.email({ email: address, password });
+      if (result.error?.code === "EMAIL_NOT_VERIFIED") {
+        beginVerification(password);
+        await postEmailCode("send-verification-otp", { email: address, password, type: "email-verification" });
+      } else if (result.error) {
+        throw new Error(result.error.message || "Could not sign in. Try again.");
+      } else {
+        window.location.assign(destination);
+      }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not reach the server. Try again.");
     } finally {
       setBusy(null);
     }
@@ -81,16 +129,11 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
 
         <div className="mx-auto flex w-full max-w-[480px] flex-1 items-center px-6 pb-14 pt-6 sm:px-10">
           <section aria-labelledby="auth-title" className="w-full">
-            <div className="auth-heading">
-              <h1 id="auth-title" className="text-4xl font-semibold tracking-tight sm:text-[2.65rem]">
-                Sign in or create an account
-              </h1>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Save your interviews and get back to your feedback anytime.
-              </p>
+            <div key={mode} className="auth-heading">
+              <h1 id="auth-title" className="text-4xl font-semibold tracking-tight sm:text-[2.65rem]">{headings[mode]}</h1>
             </div>
 
-            {google && (
+            {showGoogle && (
               <>
                 <button type="button" className="mt-7 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-input-line bg-white px-4 text-sm font-semibold hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
                   disabled={busy !== null} onClick={signInWithGoogle}>
@@ -98,7 +141,7 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
                   {busy === "google" ? "Opening Google…" : "Continue with Google"}
                 </button>
                 {emailEnabled && (
-                  <div className="my-5 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+                  <div className="my-5 flex items-center gap-3 text-xs text-muted before:flex-1 before:border-t before:border-line after:flex-1 after:border-t after:border-line">
                     or use email
                   </div>
                 )}
@@ -106,37 +149,46 @@ export default function SignInForm({ google, emailEnabled, destination, authUnav
             )}
 
             {emailEnabled && (
-              <form method="post" onSubmit={submit} className={google ? "grid gap-4" : "mt-7 grid gap-4"}>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Email address
-                  <input className="field" name="email" type="email" required autoComplete="email"
-                    value={email} readOnly={codeSent || busy !== null} onChange={event => setEmail(event.target.value)} />
-                </label>
-                {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
-                {codeSent && (
+              <>
+                <form key={mode} method="post" onSubmit={submit} className={showGoogle ? "grid gap-4" : "mt-7 grid gap-4"}>
+                  {mode === "register" && <label className="auth-name-field grid gap-1.5 text-sm font-medium">
+                    Your name
+                    <input className="field" name="name" required autoComplete="name" />
+                  </label>}
                   <label className="grid gap-1.5 text-sm font-medium">
+                    Email address
+                    <input className="field" name="email" type="email" required autoComplete="email" value={email}
+                      readOnly={mode === "verify" || busy !== null} onChange={event => setEmail(event.target.value)} />
+                  </label>
+                  {(mode === "signIn" || mode === "register") && <label className="grid gap-1.5 text-sm font-medium">
+                    Password
+                    <input className="field" name="password" type="password" minLength={8} maxLength={128} required
+                      autoComplete={mode === "register" ? "new-password" : "current-password"} />
+                  </label>}
+                  {mode === "verify" && <label className="grid gap-1.5 text-sm font-medium">
                     Verification code
                     <input className="field" name="otp" type="text" inputMode="numeric" autoComplete="one-time-code"
                       pattern="[0-9]{6}" maxLength={6} required />
-                  </label>
-                )}
-                <button type="submit" className="action mt-1 min-h-11 w-full cursor-pointer text-sm disabled:cursor-not-allowed" disabled={busy !== null}>
-                  {busy === "email" && <Spinner />}
-                  {codeSent ? "Verify and continue" : "Send sign-in code"}
-                </button>
-                {codeSent && (
-                  <div className="flex flex-wrap justify-between gap-2 text-sm">
-                    <button type="button" className="cursor-pointer font-semibold text-indigo-700 hover:underline disabled:opacity-60"
-                      disabled={busy !== null} onClick={() => { setCodeSent(false); setNotice(""); setError(""); }}>
-                      Change email
-                    </button>
-                    <button type="button" className="cursor-pointer font-semibold text-indigo-700 hover:underline disabled:opacity-60"
-                      disabled={busy !== null} onClick={() => void sendCode()}>
-                      Resend code
-                    </button>
-                  </div>
-                )}
-              </form>
+                  </label>}
+                  {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
+                  <button type="submit" className="action mt-1 min-h-11 w-full cursor-pointer text-sm disabled:cursor-not-allowed" disabled={busy !== null}>
+                    {busy === "email" && <Spinner />}
+                    {mode === "verify" ? "Verify and sign in" : mode === "forgot" ? "Send reset link" : headings[mode]}
+                  </button>
+                </form>
+                <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm font-semibold text-indigo-700">
+                  {mode !== "signIn" && <button type="button" className="cursor-pointer hover:underline" disabled={busy !== null}
+                    onClick={() => changeMode("signIn")}>Back to sign in</button>}
+                  {mode === "signIn" && <>
+                    <button type="button" className="cursor-pointer hover:underline" disabled={busy !== null}
+                      onClick={() => changeMode("register")}>Create an account</button>
+                    <button type="button" className="cursor-pointer hover:underline" disabled={busy !== null}
+                      onClick={() => changeMode("forgot")}>Forgot password?</button>
+                  </>}
+                  {mode === "verify" && <button type="button" className="cursor-pointer hover:underline" disabled={busy !== null}
+                    onClick={() => void resendCode()}>Resend code</button>}
+                </div>
+              </>
             )}
             {!emailEnabled && <p className="mt-4 text-sm text-muted">
               {google ? "Email sign-in is currently unavailable." : "Sign-in is currently unavailable. Please try again later."}
