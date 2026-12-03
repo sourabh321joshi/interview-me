@@ -3,7 +3,7 @@ import { GET } from "@/app/api/v1/me/route";
 import { consentPolicy } from "@/lib/consent";
 
 const { session, findOne } = vi.hoisted(() => ({ session: vi.fn(), findOne: vi.fn() }));
-vi.mock("@/lib/auth", () => ({ getAuth: () => ({ api: { getSession: session } }) }));
+vi.mock("@/lib/auth", () => ({ getVerifiedSession: session }));
 vi.mock("@/lib/db", () => ({
   COLLECTIONS: { app_users: "app_users" },
   getDb: () => ({ collection: () => ({ findOne }) }),
