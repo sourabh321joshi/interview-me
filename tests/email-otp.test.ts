@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getAuth, getCurrentUserId } from "@/lib/auth";
+import { getAuth, getCurrentUserId, getPublicPageSession } from "@/lib/auth";
 import { setRateLimitStoreForTests } from "@/lib/rate-limit";
 import { memoryRateStore } from "./helpers/memory-rate";
 
@@ -78,6 +78,9 @@ describe("email and password", () => {
     const signedIn = await auth.handler(request("/sign-in/email", { email, password }));
     expect(signedIn.ok).toBe(true);
     expect(await getCurrentUserId(cookies(signedIn))).toBeTruthy();
+    expect(await getPublicPageSession(cookies(signedIn))).toMatchObject({ user: { name: "Fixture", emailVerified: true } });
+    expect(await getPublicPageSession(new Headers({ cookie: "__Secure-better-auth.session_token=invalid" }))).toBeNull();
+    expect(await getPublicPageSession(new Headers())).toBeNull();
     expect(deliver).toHaveBeenCalledTimes(1);
   });
 
