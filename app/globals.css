@@ -44,6 +44,26 @@ body {
   }
 }
 
+.loading-track::before {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: #6366f1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-track::before {
+    animation: loading-travel 1.45s ease-in-out infinite alternate;
+  }
+
+  @keyframes loading-travel {
+    from { transform: translateX(0); }
+    to { transform: translateX(150%); }
+  }
+}
+
 .auth-story {
   background-color: #eeefff;
   background-image: radial-gradient(#7773ba2e 1px, transparent 1px), linear-gradient(150deg, #f6f6ff 10%, #e8e9ff 85%);

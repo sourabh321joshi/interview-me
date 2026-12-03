@@ -1,6 +1,5 @@
 "use client";
 
-import { Spinner } from "../components/spinner";
 import { useRef, useState } from "react";
 
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
@@ -94,7 +93,7 @@ export default function AddContext({ onBuild, onManual, busy, error }: Props) {
               <textarea name="job_description" rows={4} maxLength={5000} className="field mt-2 font-normal" placeholder="Paste the job description to tailor your interview." />
             </label>
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-              <button type="submit" className="action" disabled={!resume || !!fileError}>{busy && <Spinner />}{busy || "Build my profile"}</button>
+              <button type="submit" className="action" disabled={!resume || !!fileError}>{busy || "Build my profile"}</button>
               <button type="button" className="text-sm font-semibold underline" onClick={event => onManual(String(new FormData(event.currentTarget.form!).get("job_description") ?? "").trim())}>Enter profile manually</button>
               <p className="text-sm text-muted">Your resume PDF is discarded after processing.</p>
             </div>

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { previewFrame } from "./preview";
-import { Spinner } from "../components/spinner";
 
 export default function VoiceTest() {
   const [phase, setPhase] = useState<"idle" | "waiting" | "running" | "done">("idle");
@@ -92,7 +91,7 @@ export default function VoiceTest() {
     <section className="surface space-y-4 p-5">
       <div className="flex justify-between gap-2"><h2 className="font-semibold">Microphone</h2>
         <span className="font-mono">{frame.remaining === 60 ? "1:00" : "0:" + String(frame.remaining).padStart(2, "0")}</span></div>
-      <button className="action" onClick={active ? stop : start}>{phase === "waiting" && <Spinner />}{phase === "waiting" ? "Cancel" : active ? "Stop test" : "Start microphone test"}</button>
+      <button className="action" onClick={active ? stop : start}>{phase === "waiting" ? "Cancel" : active ? "Stop test" : "Start microphone test"}</button>
       <p role="status">{message || ({ idle: "Ready", waiting: "Waiting for microphone permission…", running: "Microphone active", done: "Microphone stopped" })[phase]}</p>
       <h3 className="text-sm text-muted">Simulated captions</h3>
       <p aria-live="polite">{phase === "running" || phase === "done" ? frame.caption : "Start the test to see the sample script."}</p>

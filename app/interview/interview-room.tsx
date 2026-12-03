@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Spinner } from "../components/spinner";
 import { codingChallenge, summarizeCodingCases, type CodingCaseResult } from "@/lib/coding-challenge";
 import { runCodingCase, runJavaScript } from "./run-javascript";
 import CodeEditor from "./code-editor";
@@ -176,7 +175,6 @@ export default function InterviewRoom({
               void onEnd();
             }}
               className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-muted hover:border-indigo-400 hover:text-foreground disabled:opacity-50">
-              {ending && <Spinner />}
               {ending ? "Ending…" : "End and get feedback"}
             </button>
           )}
@@ -196,7 +194,6 @@ export default function InterviewRoom({
               {speaking ? "Stop playback" : "Play question"}
             </button>}
             <p role="status" className="flex items-center gap-2 text-sm text-muted">
-              {!voiceError && replying && !live && !lunaPlaying && <Spinner className="size-3 text-indigo-600" />}
               {voiceError || status}
             </p>
             {!finished && <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -263,12 +260,10 @@ export default function InterviewRoom({
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50"
                   disabled={!canAnswer || !!runningCode || !canRun} onClick={() => void runCode("code")}>
-                  {runningCode === "code" && <Spinner />}
                   {runningCode === "code" ? "Running..." : "Run code"}
                 </button>
                 <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50"
                   disabled={!canAnswer || !!runningCode || !canRun} onClick={() => void runCode("tests")}>
-                  {runningCode === "tests" && <Spinner />}
                   {runningCode === "tests" ? "Testing..." : "Run tests"}
                 </button>
                 <button className="action" disabled={!canSubmit || !!runningCode || !canRun}>Submit code</button>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { interviewPlans } from "@/lib/interview-plans";
-import { LoadingStatus } from "../components/spinner";
+import { LoadingStatus } from "../components/loading";
 
 type Receipt = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type CheckoutOptions = {

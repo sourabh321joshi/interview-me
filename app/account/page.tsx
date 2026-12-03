@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUserId } from "@/lib/auth";
 import AppNavigation from "../components/app-navigation";
-import { LoadingStatus } from "../components/spinner";
+import { AccountPageLoading } from "../components/page-loading";
 import { createMongoUsersStore } from "@/lib/interviews-store";
 import { FREE_DURATION } from "@/lib/interview-plans";
 import { testCheckoutConfig } from "@/lib/test-checkout";
@@ -31,5 +31,5 @@ async function Account() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<LoadingStatus className="mx-auto max-w-5xl px-5 py-8">Loading account…</LoadingStatus>}><Account /></Suspense>;
+  return <Suspense fallback={<AccountPageLoading />}><Account /></Suspense>;
 }

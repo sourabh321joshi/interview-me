@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LoadingStatus, Spinner } from "../components/spinner";
+import { ReportPlaceholder } from "../components/page-loading";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { Dimension, Report } from "@/lib/report-schema";
@@ -136,19 +136,21 @@ export default function ReportPage() {
   return (
     <main id="report" tabIndex={-1} className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
       <h1 className="mt-9 text-3xl font-semibold tracking-tight sm:mt-12 sm:text-4xl">Your interview feedback</h1>
-      {state.kind === "loading" && <LoadingStatus className="mt-4">Loading feedback…</LoadingStatus>}
+      {state.kind === "loading" && <>
+        <p role="status" className="sr-only">Loading feedback…</p>
+        <ReportPlaceholder />
+      </>}
       {state.kind === "error" && <p role="alert" className="mt-4 text-red-700">{state.message} <a className="underline" href={id ? `/interview?interview=${id}` : "/interview"}>Back to the interview</a></p>}
       {state.kind === "failed" && (
         <div role="alert" className="mt-4 space-y-2">
           <p className="text-red-700">{regenerateError || "We could not create your feedback."}</p>
-          {state.canRegenerate ? <button type="button" onClick={regenerate} className="action" disabled={regenerating}>{regenerating && <Spinner />}{regenerating ? "Requesting feedback…" : "Try again"}</button> : <p className="text-sm text-muted">There may not have been enough answers to evaluate. <a className="underline" href="/interview">Start a new interview</a></p>}
+          {state.canRegenerate ? <button type="button" onClick={regenerate} className="action" disabled={regenerating}>{regenerating ? "Requesting feedback…" : "Try again"}</button> : <p className="text-sm text-muted">There may not have been enough answers to evaluate. <a className="underline" href="/interview">Start a new interview</a></p>}
         </div>
       )}
       {state.kind === "ready" && <ReportView r={state.report} details={state.details} />}
       {id && (state.kind === "ready" || state.kind === "failed") && (
         <div className="mt-10 border-t border-line pt-5">
           <button type="button" className="inline-flex items-center gap-2 text-sm font-medium text-red-700 underline" disabled={deleting} onClick={removeInterview}>
-            {deleting && <Spinner />}
             {deleting ? "Deleting…" : "Delete interview"}
           </button>
           {deleteError && <p role="alert" className="mt-2 text-sm text-red-700">{deleteError}</p>}

@@ -1,31 +1,13 @@
 "use client";
 
-import { Spinner } from "../components/spinner";
-import { useEffect, useState } from "react";
-
-const phases = [
-  "Reviewing your answers",
-  "Finding specific moments",
-  "Writing your top fixes",
-];
+import { LoadingBar } from "../components/loading";
 
 export default function ReportWrapUp({ ready, onViewReport }: { ready: boolean; onViewReport: () => void }) {
-  const [phase, setPhase] = useState(0);
-  useEffect(() => {
-    if (ready) return;
-    const timer = window.setInterval(() => setPhase((current) => (current + 1) % phases.length), 2500);
-    return () => window.clearInterval(timer);
-  }, [ready]);
-
   return (
     <main className="mx-auto max-w-5xl px-5 pb-12 sm:px-8">
       <section className="surface mx-auto mt-10 max-w-xl px-5 py-10 text-center sm:mt-16 sm:px-9 sm:py-14"
         aria-labelledby="wrap-up-title">
-        {ready ? (
-          <span aria-hidden="true" className="mx-auto mb-5 flex size-12 items-center justify-center rounded-full bg-indigo-500/15 text-2xl text-indigo-800">✓</span>
-        ) : (
-          <Spinner className="mx-auto mb-5 block size-12 text-indigo-600" />
-        )}
+        <span aria-hidden="true" className="mx-auto mb-5 flex size-12 items-center justify-center rounded-full bg-indigo-500/15 text-2xl text-indigo-800">✓</span>
         <h1 id="wrap-up-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Great work, interview complete.</h1>
         {ready ? (
           <>
@@ -34,8 +16,8 @@ export default function ReportWrapUp({ ready, onViewReport }: { ready: boolean; 
           </>
         ) : (
           <>
-            <p role="status" className="mt-3 text-muted">We’re preparing your feedback. This usually takes under a minute.</p>
-            <p aria-hidden="true" className="mt-5 text-sm font-semibold text-indigo-800">{phases[phase]}</p>
+            <p role="status" className="mt-3 text-muted">We’re preparing your feedback.</p>
+            <LoadingBar className="mx-auto mt-6 w-44 max-w-full" />
           </>
         )}
       </section>

@@ -1,6 +1,5 @@
 "use client";
 
-import { Spinner } from "../components/spinner";
 import { useState } from "react";
 import type { Warning } from "@/lib/profile-builder";
 import { ProfilePatchSchema, type ProfileSummary } from "@/lib/schemas";
@@ -165,7 +164,7 @@ export default function ReviewProfile({ summary, warnings = [], busy, error, onC
             </>}
           </Entries>
           <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" className="action">{busy && <Spinner />}{busy ? "Saving your profile…" : "Save and continue"}</button>
+            <button type="submit" className="action">{busy ? "Saving your profile…" : "Save and continue"}</button>
             <button type="button" className="text-sm font-semibold text-indigo-700 underline" onClick={onBack}>Change context</button>
           </div>
         </fieldset>

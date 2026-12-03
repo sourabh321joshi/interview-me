@@ -5,7 +5,7 @@ import { getCurrentUserId } from "@/lib/auth";
 import { consentPolicy, hasCurrentConsent } from "@/lib/consent";
 import ConsentScreen from "../interview/consent-screen";
 import AppNavigation from "../components/app-navigation";
-import { LoadingStatus } from "../components/spinner";
+import { ReportPageLoading } from "../components/page-loading";
 import Screen from "./screen";
 
 type Props = { searchParams: Promise<{ interview?: string }> };
@@ -19,5 +19,5 @@ async function SignedIn({ searchParams }: Props) {
   return <><AppNavigation /><Screen /></>;
 }
 export default function Page(props: Props) {
-  return <Suspense fallback={<LoadingStatus className="mx-auto max-w-5xl px-5 py-8">Loading feedback…</LoadingStatus>}><SignedIn {...props} /></Suspense>;
+  return <Suspense fallback={<ReportPageLoading />}><SignedIn {...props} /></Suspense>;
 }

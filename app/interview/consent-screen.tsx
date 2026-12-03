@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Spinner } from "../components/spinner";
 
 export default function ConsentScreen({ version, provider }: { version: string; provider: string }) {
   const [checked, setChecked] = useState(false);
@@ -48,7 +47,7 @@ export default function ConsentScreen({ version, provider }: { version: string; 
         </label>
         {error && <p role="alert">{error}</p>}
         <div className="flex items-center gap-5">
-          <button className="action" disabled={busy || !checked}>{busy && <Spinner />}{busy ? "Saving…" : "Agree and continue"}</button>
+          <button className="action" disabled={busy || !checked}>{busy ? "Saving…" : "Agree and continue"}</button>
           <Link className="underline" href="/">Go back</Link>
         </div>
       </form>

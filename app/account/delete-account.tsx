@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Spinner } from "../components/spinner";
 
 export default function DeleteAccount() {
   const [confirmation, setConfirmation] = useState("");
@@ -38,7 +37,6 @@ export default function DeleteAccount() {
       </label>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       <button className="inline-flex items-center gap-2 rounded border border-red-400 px-4 py-2 text-red-700 disabled:opacity-50" disabled={confirmation !== "DELETE" || busy}>
-        {busy && <Spinner />}
         {busy ? "Deleting account..." : "Permanently delete account"}
       </button>
     </form>
