@@ -9,9 +9,16 @@ async function handle(request: Request) {
     console.warn("Sign-in initialization failed");
     const url = new URL(request.url);
     if (url.pathname === "/api/auth/callback/google") {
-      return Response.redirect(new URL("/sign-in?error=auth_unavailable", url), 303);
+      console.log("url path");
+      return Response.redirect(
+        new URL("/sign-in?error=auth_unavailable", url),
+        303,
+      );
     }
-    return apiError("upstream_unavailable", "Sign-in is temporarily unavailable. Try again in a moment.");
+    return apiError(
+      "upstream_unavailable",
+      "Sign-in is temporarily unavailable. Try again in a moment.",
+    );
   }
   return auth.handler(request);
 }
