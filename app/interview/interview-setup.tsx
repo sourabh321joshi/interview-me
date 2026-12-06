@@ -96,7 +96,16 @@ export default function InterviewSetup({ quota, busy, error, onStart, onReview }
                 ))}
               </div>
             </fieldset>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="luna" /> Read questions aloud with Luna (sends question text to Deepgram)</label>
+            <div>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" name="luna" defaultChecked aria-describedby="read-aloud-description"
+                  className="size-4 accent-indigo-500" />
+                Play interview questions aloud
+              </label>
+              <p id="read-aloud-description" className="mt-1 pl-6 text-sm text-muted">
+                Luna is your interviewer’s AI voice. Deepgram turns the question text into audio.
+              </p>
+            </div>
             <div role="status" className="rounded-lg border border-line bg-background px-4 py-3 text-sm">
               {quota === undefined ? <span className="flex items-center gap-2"><LoadingBar className="w-8 shrink-0" />Checking interview allowance…</span> : quota === null ? "Interview allowance could not be loaded. It will be checked when you start." : <>
                 <p className="font-semibold">{free ? "One free 3-minute interview available" : "Free 3-minute interview used"}</p>
